@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra rápido. Los datos siempre van a Supabase.
-const CACHE = 'gastos-v2';
+const CACHE = 'gastos-v3';
 const ARCHIVOS = ['./', './index.html', './panel.html', './css/estilo.css', './js/parser.js', './js/db.js',
   './js/login.js', './js/movil.js', './js/panel.js', './js/config.js', './manifest.webmanifest', './icons/icon.svg'];
 

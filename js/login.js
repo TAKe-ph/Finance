@@ -26,7 +26,7 @@ export async function conSesion(arrancar) {
   // Si el enlace del email vuelve con error (caducado, ya usado…), avisar.
   const hash = new URLSearchParams(location.hash.slice(1));
   if (hash.get('error')) {
-    msg.textContent = 'Ese enlace ha caducado o ya se usó. Pide un código nuevo y escríbelo aquí.';
+    msg.textContent = 'Ese enlace ha caducado o ya se usó. Pide otro y púlsalo una sola vez, en este mismo dispositivo.';
     history.replaceState(null, '', location.pathname);
   }
 
@@ -39,7 +39,7 @@ export async function conSesion(arrancar) {
       await entrarConEmail(email);
       document.getElementById('form-codigo').classList.remove('oculto');
       document.getElementById('codigo').focus();
-      msg.textContent = 'Te he enviado un email a ' + email + '. Escribe aquí el código que trae (no hace falta pulsar el enlace).';
+      msg.textContent = 'Te he enviado un email a ' + email + '. Pulsa el enlace UNA sola vez y en este mismo dispositivo.';
     } catch (err) {
       msg.textContent = 'No se pudo enviar: ' + err.message;
     }
