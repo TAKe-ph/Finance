@@ -9,16 +9,16 @@
 // La palabra clave puede ir al principio o al final.
 
 export const CATEGORIAS = {
-  'Comida':        ['verdura', 'fruta', 'pan', 'super', 'supermercado', 'mercadona', 'lidl', 'carrefour', 'bonpreu', 'carne', 'pollo', 'pescado', 'leche', 'huevos', 'comida', 'compra', 'agua embotellada', 'aldi', 'dia'],
+  'Comida':        ['verdura', 'fruta', 'pan', 'super', 'supermercado', 'mercadona', 'lidl', 'carrefour', 'bonpreu', 'carne', 'pollo', 'pescado', 'leche', 'huevos', 'comida', 'compra', 'agua embotellada', 'aldi', 'dia', 'bonarea', 'bonàrea', 'fruteria', 'frutería', 'consum'],
   'Comer fuera':   ['bar', 'cafe', 'café', 'restaurante', 'menu', 'menú', 'cena', 'almuerzo', 'desayuno', 'glovo', 'just eat', 'uber eats', 'kebab', 'pizza', 'burger', 'cerveza', 'copa', 'tapas'],
   'Vivienda':      ['hipoteca', 'alquiler', 'comunidad', 'ibi', 'derrama', 'tejado', 'prestamo', 'préstamo', 'ferreteria', 'ferretería', 'leroy', 'bricomart', 'obra'],
   'Suministros':   ['agua', 'luz', 'gas', 'internet', 'fibra', 'movil', 'móvil', 'telefono', 'teléfono'],
   'Suscripciones': ['spotify', 'netflix', 'hbo', 'max', 'disney', 'prime', 'amazon prime', 'icloud', 'google one', 'youtube', 'gimnasio', 'gym', 'chatgpt', 'claude'],
-  'Seguros':       ['seguro'],
+  'Seguros':       ['seguro', 'seguros', 'planeta'],
   'Transporte':    ['gasolina', 'diesel', 'metro', 'bus', 'autobus', 'autobús', 'tren', 'renfe', 'parking', 'peaje', 'taxi', 'uber', 'cabify', 't-usual', 'tusual', 'coche', 'taller'],
   'Salud':         ['farmacia', 'medico', 'médico', 'dentista', 'fisio', 'optica', 'óptica'],
   'Ropa':          ['ropa', 'zapatos', 'zapatillas', 'camiseta', 'pantalon', 'pantalón', 'chaqueta'],
-  'Ocio':          ['cine', 'regalo', 'viaje', 'concierto', 'libro', 'juego', 'entrada', 'hotel'],
+  'Ocio':          ['amazon', 'cine', 'regalo', 'viaje', 'concierto', 'libro', 'juego', 'entrada', 'hotel'],
   'Estudios':      ['master', 'máster', 'matricula', 'matrícula', 'universidad', 'upc', 'curso'],
 };
 
