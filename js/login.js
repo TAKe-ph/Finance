@@ -23,16 +23,35 @@ export async function conSesion(arrancar) {
   const s = await sesion();
   if (s) { arrancado = true; mostrar(s); } else mostrar(null);
 
-  login.querySelector('form').addEventListener('submit', async (e) => {
+  // Si el enlace del email vuelve con error (caducado, ya usado…), avisar.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get('error')) {
+    msg.textContent = 'Ese enlace ha caducado o ya se usó. Pide un código nuevo y escríbelo aquí.';
+    history.replaceState(null, '', location.pathname);
+  }
+
+  let email = '';
+  document.getElementById('form-email').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = login.querySelector('input[type=email]').value.trim();
+    email = login.querySelector('input[type=email]').value.trim();
     msg.textContent = 'Enviando…';
     try {
       await entrarConEmail(email);
-      msg.textContent = 'Te he enviado un enlace a ' + email + '. Ábrelo en este mismo dispositivo.';
+      document.getElementById('form-codigo').classList.remove('oculto');
+      document.getElementById('codigo').focus();
+      msg.textContent = 'Te he enviado un email a ' + email + '. Escribe aquí el código que trae (no hace falta pulsar el enlace).';
     } catch (err) {
       msg.textContent = 'No se pudo enviar: ' + err.message;
     }
+  });
+
+  document.getElementById('form-codigo').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = document.getElementById('codigo').value.replace(/\D/g, '');
+    if (!token) return;
+    msg.textContent = 'Comprobando…';
+    const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+    msg.textContent = error ? 'Código incorrecto o caducado. Pide otro.' : '';
   });
 }
 
