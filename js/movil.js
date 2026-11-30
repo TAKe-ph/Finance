@@ -1,7 +1,7 @@
-import { parsear } from './parser.js?v=9';
-import * as db from './db.js?v=9';
-import { conSesion, esc, toast } from './login.js?v=9';
-import { OBJETIVO_AHORRO } from './config.js?v=9';
+import { parsear } from './parser.js?v=10';
+import * as db from './db.js?v=10';
+import { conSesion, esc, toast } from './login.js?v=10';
+import { OBJETIVO_AHORRO } from './config.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve' };
@@ -93,7 +93,7 @@ function procesar(frase) {
         <label class="mini" style="display:flex;align-items:center;gap:6px;margin-top:6px">Fecha
           <input type="date" data-fecha="${i}" value="${it.fecha}" max="${db.iso(new Date())}"></label>
       </div>
-      <span style="font-weight:600">${db.eur(it.importe)}</span>
+      <span class="${it.tipo === 'ingreso' || it.tipo === 'devolucion' ? 'mas' : 'menos'}" style="font-weight:600;white-space:nowrap">${it.tipo === 'ingreso' || it.tipo === 'devolucion' ? db.signo('+') : db.signo('−')}${db.eur(it.importe)}</span>
       <button class="borrar" data-quitar="${i}" aria-label="Quitar ${esc(it.concepto)}">✕</button>
     </div>`).join('') +
     (faltaLugar ? '<div class="aviso">¿De qué casa es? Di «casa madre» o «mi casa».</div>' : '') +
@@ -141,7 +141,9 @@ function filaMov(m) {
   return `<div class="fila">
     <span class="punto" style="background:${db.colorDe(m.categoria)}"></span>
     <div class="crece"><span>${esc(m.concepto)}</span><span class="mini">${TIPO_TXT[m.tipo]}${m.lugar ? ' · ' + esc(m.lugar) : ''}${m.de_madre ? ' · Madre' : ''} · ${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}</span></div>
-    <span style="font-weight:600">${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? '+' : ''}${db.eur(m.importe)}</span>
+    ${m.tipo === 'ingreso' || m.tipo === 'devolucion'
+      ? `<span class="mas" style="font-weight:600;white-space:nowrap">${db.signo('+')}${db.eur(m.importe)}</span>`
+      : `<span class="menos" style="font-weight:600;white-space:nowrap">${db.signo('−')}${db.eur(m.importe)}</span>`}
     <button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button>
   </div>`;
 }
@@ -149,7 +151,7 @@ function filaMov(m) {
 function pintarHablar(movs) {
   const hoyIso = db.iso(new Date());
   const deHoy = movs.filter((m) => m.fecha === hoyIso && m.tipo !== 'ingreso' && m.tipo !== 'devolucion' && !m.de_madre).reduce((a, m) => a + Number(m.importe), 0);
-  $('hoy-total').textContent = db.eur(deHoy);
+  $('hoy-total').textContent = db.signo(deHoy ? '−' : '') + db.eur(deHoy);
   const u = $('ultimos');
   u.innerHTML = movs.slice(0, 6).map(filaMov).join('') || '<p class="mini">Aún no has apuntado nada este mes.</p>';
   u.querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {

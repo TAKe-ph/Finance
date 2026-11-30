@@ -1,7 +1,7 @@
-import * as db from './db.js?v=9';
-import { conSesion, esc } from './login.js?v=9';
-import { parsear } from './parser.js?v=9';
-import { OBJETIVO_AHORRO } from './config.js?v=9';
+import * as db from './db.js?v=10';
+import { conSesion, esc } from './login.js?v=10';
+import { parsear } from './parser.js?v=10';
+import { OBJETIVO_AHORRO } from './config.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve' };
@@ -166,7 +166,7 @@ function pintarTabla(movs) {
     <td>${esc(m.concepto)}${m.lugar ? ' <span class="mini">· ' + esc(m.lugar) + '</span>' : ''}${m.de_madre ? ' <span class="chip madre-chip">Madre</span>' : ''}</td>
     <td><span class="chip ${m.tipo === 'esporadico' ? '' : m.tipo}">${TIPO_TXT[m.tipo]}</span></td>
     <td><span class="punto" style="background:${db.colorDe(m.categoria)}"></span> ${esc(m.categoria)}</td>
-    <td class="imp">${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? '+' : ''}${db.eur(m.importe)}</td>
+    <td class="imp ${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? 'mas' : 'menos'}">${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? db.signo('+') : db.signo('−')}${db.eur(m.importe)}</td>
     <td><button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button></td>
   </tr>`).join('') || '<tr><td colspan="6" class="mini">No hay apuntes este mes.</td></tr>';
   $('tabla').querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {

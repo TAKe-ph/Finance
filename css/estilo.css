@@ -14,12 +14,15 @@
   --oscuro: #17181A;
   --oscuro-2: #2B2D30;
   --radio: 20px;
+  --gasto: #B3261E;
+  --ingreso: #1E7A3C;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #121314; --tarjeta: #1E2022; --texto: #F2F1EE; --suave: #A9ACB0;
     --linea: #34373A; --gris: #2A2C2F; --acento: #3FA595; --acento-claro: #18332F;
     --aviso: #F0A766; --aviso-claro: #3A2614; --oscuro: #000000; --oscuro-2: #26282B;
+    --gasto: #FF8A80; --ingreso: #6FD39A;
   }
 }
 
@@ -135,3 +138,6 @@ input[type=date] { font: inherit; font-size: 14px; padding: 6px 8px; border-radi
 .madre .btn { background: #fff; color: #3B2A55; }
 .madre .btn.sec { background: rgba(255,255,255,.14); color: #fff; }
 .chip.madre-chip { background: #EDE5F7; color: #3B2A55; }
+
+.menos { color: var(--gasto); }
+.mas { color: var(--ingreso); }

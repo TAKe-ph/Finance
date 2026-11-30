@@ -1,4 +1,4 @@
-import { configurado, sb, sesion, entrarConEmail } from './db.js?v=9';
+import { configurado, sb, sesion, entrarConEmail } from './db.js?v=10';
 
 // Muestra la pantalla de acceso si hace falta y llama a arrancar() con la sesión.
 export async function conSesion(arrancar) {
@@ -13,15 +13,22 @@ export async function conSesion(arrancar) {
     return;
   }
 
+  // La app se arranca UNA sola vez, aunque Supabase avise de la sesión varias veces.
+  let arrancado = false;
   const mostrar = (s) => {
-    if (s) { login.classList.add('oculto'); app.classList.remove('oculto'); arrancar(s); }
-    else { app.classList.add('oculto'); login.classList.remove('oculto'); }
+    if (s) {
+      login.classList.add('oculto'); app.classList.remove('oculto');
+      if (!arrancado) { arrancado = true; arrancar(s); }
+    } else if (!arrancado) {
+      app.classList.add('oculto'); login.classList.remove('oculto');
+    } else {
+      location.reload(); // se ha cerrado la sesión
+    }
   };
 
-  let arrancado = false;
-  sb.auth.onAuthStateChange((_e, s) => { if (s && !arrancado) { arrancado = true; mostrar(s); } if (!s) { arrancado = false; mostrar(null); } });
+  sb.auth.onAuthStateChange((e, s) => { if (s) mostrar(s); else if (e === 'SIGNED_OUT') mostrar(null); });
   const s = await sesion();
-  if (s) { arrancado = true; mostrar(s); } else mostrar(null);
+  if (s) mostrar(s); else if (!arrancado) mostrar(null);
 
   // Si el enlace del email vuelve con error (caducado, ya usado…), avisar.
   const hash = new URLSearchParams(location.hash.slice(1));

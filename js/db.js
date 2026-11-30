@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=9';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=10';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
 export const sb = configurado ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -228,6 +228,7 @@ export function comparativa(listaFijos, historial) {
 let privado = false;
 try { privado = localStorage.getItem('gastos-privado') === '1'; } catch { /* sin almacenamiento */ }
 export const esPrivado = () => privado;
+export const signo = (x) => privado ? '' : x;
 export function cambiarPrivado() {
   privado = !privado;
   try { localStorage.setItem('gastos-privado', privado ? '1' : '0'); } catch { /* nada */ }
