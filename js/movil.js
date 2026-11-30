@@ -1,7 +1,7 @@
-import { parsear } from './parser.js?v=5';
-import * as db from './db.js?v=5';
-import { conSesion, esc, toast } from './login.js?v=5';
-import { OBJETIVO_AHORRO } from './config.js?v=5';
+import { parsear } from './parser.js?v=6';
+import * as db from './db.js?v=6';
+import { conSesion, esc, toast } from './login.js?v=6';
+import { OBJETIVO_AHORRO } from './config.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
@@ -11,6 +11,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 conSesion(async () => {
   $('hoy-fecha').textContent = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   $('salir').onclick = async () => { await db.salir(); location.reload(); };
+  pintarOjos();
+  document.querySelectorAll('.ojo').forEach((b) => b.addEventListener('click', () => { db.cambiarPrivado(); pintarOjos(); refrescar(); }));
   prepararNav();
   prepararVoz();
   $('form-escribir').addEventListener('submit', (e) => {
@@ -21,6 +23,14 @@ conSesion(async () => {
   try { const n = await db.apuntarFijosAutomaticos(); if (n) toast(`He apuntado ${n} gasto${n > 1 ? 's' : ''} fijo${n > 1 ? 's' : ''} de este mes`); } catch (e) { console.error(e); }
   refrescar();
 });
+
+function pintarOjos() {
+  document.querySelectorAll('.ojo').forEach((b) => {
+    b.innerHTML = db.esPrivado() ? db.OJO_CERRADO : db.OJO_ABIERTO;
+    b.setAttribute('aria-pressed', String(db.esPrivado()));
+    b.title = db.esPrivado() ? 'Mostrar cantidades' : 'Ocultar cantidades';
+  });
+}
 
 // ---------- Navegación ----------
 function prepararNav() {
@@ -80,6 +90,8 @@ function procesar(frase) {
       <div style="flex:1;min-width:0">
         <div style="font-weight:600">${esc(it.concepto)}</div>
         <div class="mini">${TIPO_TXT[it.tipo]} · ${esc(it.categoria)}${it.lugar ? ' · ' + esc(it.lugar) : ''}${it.dia ? ' · día ' + it.dia : ''}</div>
+        <label class="mini" style="display:flex;align-items:center;gap:6px;margin-top:6px">Fecha
+          <input type="date" data-fecha="${i}" value="${it.fecha}" max="${db.iso(new Date())}"></label>
       </div>
       <span style="font-weight:600">${db.eur(it.importe)}</span>
       <button class="borrar" data-quitar="${i}" aria-label="Quitar ${esc(it.concepto)}">✕</button>
@@ -97,9 +109,11 @@ function procesar(frase) {
   $('guardar').onclick = async () => {
     $('guardar').disabled = true;
     try {
+      cont.querySelectorAll('[data-fecha]').forEach((inp) => { const it = r.items[Number(inp.dataset.fecha)]; if (inp.value) it.fecha = inp.value; });
       for (const it of items) await db.guardarItem(it, frase);
       if ('vibrate' in navigator) navigator.vibrate(30);
-      toast(items.length === 1 ? `Guardado: ${items[0].concepto} · ${db.eur(items[0].importe)}` : `Guardados ${items.length} gastos`);
+      const otraFecha = items.some((it) => it.fecha !== db.iso(new Date()));
+      toast((items.length === 1 ? `Guardado: ${items[0].concepto} · ${db.eur(items[0].importe)}` : `Guardados ${items.length} gastos`) + (otraFecha ? ' (con su fecha)' : ''));
       cont.innerHTML = ''; $('oido').textContent = '';
       refrescar();
     } catch (e) {
@@ -148,7 +162,8 @@ function pintarResumen(movs, hoy) {
   $('res-mes').textContent = db.MESES[hoy.getMonth()].replace(/^./, (c) => c.toUpperCase());
   $('res-donut').innerHTML = db.donutSVG(r.categorias, 250, 46);
   $('res-salido').textContent = db.eur0(r.salido);
-  $('res-queda').textContent = r.entrado ? `te quedan ${db.eur0(r.queda)}` : 'di «ingreso nómina…»';
+  if (db.esPrivado()) $('res-queda').innerHTML = r.entrado ? db.semaforo(r.queda) : '';
+  else $('res-queda').textContent = r.entrado ? `te quedan ${db.eur0(r.queda)}` : 'di «ingreso nómina…»';
   $('res-queda').style.color = r.queda >= 0 ? 'var(--acento)' : 'var(--aviso)';
   $('res-leyenda').innerHTML = r.categorias.map((c) =>
     `<div><span class="punto" style="background:${db.colorDe(c.nombre)}"></span><span>${esc(c.nombre)}</span><span class="suave">${Math.round(c.pct * 100)}%</span></div>`).join('');
@@ -156,8 +171,8 @@ function pintarResumen(movs, hoy) {
   const pequenos = sueltos.filter((m) => Number(m.importe) < 10);
   const sumPeq = pequenos.reduce((a, m) => a + Number(m.importe), 0);
   let aviso = '';
-  if (r.entrado && r.queda < OBJETIVO_AHORRO) aviso += `<div class="aviso"><b>Te faltan ${db.eur0(OBJETIVO_AHORRO - r.queda)}</b> para tu objetivo de ahorro de ${db.eur0(OBJETIVO_AHORRO)}.</div>`;
-  if (pequenos.length >= 5) aviso += `<div class="aviso" style="margin-top:8px">Gastos pequeños (menos de 10 €): <b>${pequenos.length} compras que suman ${db.eur0(sumPeq)}</b>.</div>`;
+  if (r.entrado && r.queda < OBJETIVO_AHORRO && !db.esPrivado()) aviso += `<div class="aviso"><b>Te faltan ${db.eur0(OBJETIVO_AHORRO - r.queda)}</b> para tu objetivo de ahorro de ${db.eur0(OBJETIVO_AHORRO)}.</div>`;
+  if (pequenos.length >= 5 && !db.esPrivado()) aviso += `<div class="aviso" style="margin-top:8px">Gastos pequeños (menos de 10 €): <b>${pequenos.length} compras que suman ${db.eur0(sumPeq)}</b>.</div>`;
   $('res-aviso').innerHTML = aviso;
 }
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel de gastos</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilo.css?v=5">
+<link rel="stylesheet" href="css/estilo.css?v=6">
 </head>
 <body>
 
@@ -39,13 +39,27 @@
       </div>
       <button class="btn sec" id="exportar" type="button">Descargar Excel</button>
       <a class="btn sec" href="index.html" style="text-decoration:none">Apuntar</a>
+      <button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button>
     </div>
   </header>
 
+  <form id="form-apuntar" class="tarjeta fila-flex" style="align-items:flex-end">
+    <div style="flex:3 1 260px;display:flex;flex-direction:column;gap:6px">
+      <label for="ap-texto" class="mini">Apuntar (igual que por voz)</label>
+      <input id="ap-texto" type="text" placeholder="verdura 1,36 · fijo luz 48 día 12 · ingreso nómina 1560" autocomplete="off">
+    </div>
+    <div style="flex:1 1 150px;display:flex;flex-direction:column;gap:6px">
+      <label for="ap-fecha" class="mini">Fecha</label>
+      <input id="ap-fecha" type="date" style="padding:13px 12px;font-size:16px">
+    </div>
+    <button class="btn" type="submit" style="flex:0 0 auto">Guardar</button>
+    <p id="ap-msg" class="mini" role="status" style="flex:1 1 100%;margin:0"></p>
+  </form>
+
   <div class="fila-flex">
     <div class="tarjeta kpi"><span class="suave">Ha entrado</span><span class="num" id="k-entrado">0 €</span></div>
-    <div class="tarjeta kpi"><span class="suave">Ha salido</span><span class="num" id="k-salido">0 €</span><div class="barra"><span id="k-barra" style="width:0"></span></div></div>
-    <div class="tarjeta kpi verde"><span class="suave">Te queda</span><span class="num" id="k-queda">0 €</span><span class="suave" id="k-objetivo"></span></div>
+    <div class="tarjeta kpi"><span class="suave">Ha salido</span><span class="num" id="k-salido">0 €</span><div class="barra solo-publico"><span id="k-barra" style="width:0"></span></div></div>
+    <div class="tarjeta kpi verde" id="k-tarjeta"><span class="suave">Te queda</span><span class="num" id="k-queda">0 €</span><span class="suave" id="k-objetivo"></span></div>
   </div>
 
   <div class="fila-flex">
@@ -92,6 +106,6 @@
   <button class="btn sec" id="salir" type="button" style="align-self:flex-start">Cerrar sesión</button>
 </main>
 
-<script type="module" src="js/panel.js?v=5"></script>
+<script type="module" src="js/panel.js?v=6"></script>
 </body>
 </html>

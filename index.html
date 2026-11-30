@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/estilo.css?v=5">
+<link rel="stylesheet" href="css/estilo.css?v=6">
 </head>
 <body>
 
@@ -39,9 +39,12 @@
         <div class="mini" id="hoy-fecha"></div>
         <h1>Hola</h1>
       </div>
-      <div style="text-align:right">
-        <div class="mini">Hoy</div>
-        <div class="num" style="font-size:20px;font-weight:700" id="hoy-total">0,00 €</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="text-align:right">
+          <div class="mini">Hoy</div>
+          <div class="num" style="font-size:20px;font-weight:700" id="hoy-total">0,00 €</div>
+        </div>
+        <button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button>
       </div>
     </div>
 
@@ -57,7 +60,8 @@
         <span class="chip">«verdura 1,36»</span>
         <span class="chip fijo">«fijo Spotify 10,99 día 5»</span>
         <span class="chip alterno">«agua casa madre 32,40 alterno»</span>
-        <span class="chip ingreso">«ingreso nómina 1560»</span>
+        <span class="chip ingreso">«ingreso nómina 1560 hace 10 días»</span>
+        <span class="chip">«pan 1,20 ayer»</span>
       </div>
     </div>
 
@@ -65,7 +69,7 @@
 
     <form id="form-escribir" class="escribir">
       <label for="txt" class="oculto">Escribir un gasto</label>
-      <input id="txt" type="text" placeholder="…o escríbelo: pan 1,20" autocomplete="off">
+      <input id="txt" type="text" placeholder="…o escríbelo: pan 1,20 ayer" autocomplete="off">
       <button class="btn" type="submit">OK</button>
     </form>
 
@@ -77,13 +81,13 @@
 
   <!-- ===== RESUMEN ===== -->
   <section id="v-resumen" class="vista oculto" style="display:flex;flex-direction:column;gap:16px">
-    <div class="cabecera"><h1 id="res-mes">Este mes</h1></div>
+    <div class="cabecera"><h1 id="res-mes">Este mes</h1><button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button></div>
     <div class="donut-centro">
       <div id="res-donut"></div>
       <div class="dentro">
         <span class="mini">Gastado</span>
         <span class="num" style="font-size:28px;font-weight:700" id="res-salido">0 €</span>
-        <span class="mini" id="res-queda" style="font-weight:600"></span>
+        <span class="mini" id="res-queda" style="font-weight:600;margin-top:4px"></span>
       </div>
     </div>
     <div class="leyenda" id="res-leyenda"></div>
@@ -92,7 +96,7 @@
 
   <!-- ===== FIJOS ===== -->
   <section id="v-fijos" class="vista oculto" style="display:flex;flex-direction:column;gap:16px">
-    <div class="cabecera"><h1>Fijos</h1></div>
+    <div class="cabecera"><h1>Fijos</h1><button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button></div>
     <div id="fij-toca"></div>
     <div class="cabecera">
       <h2>Frente al año pasado</h2>
@@ -110,6 +114,6 @@
   </nav>
 </main>
 
-<script type="module" src="js/movil.js?v=5"></script>
+<script type="module" src="js/movil.js?v=6"></script>
 </body>
 </html>

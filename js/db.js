@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=5';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=6';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
 export const sb = configurado ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -62,7 +62,7 @@ export async function borrarFijo(id) {
 // Guarda lo que ha salido del intérprete de voz.
 export async function guardarItem(item, textoOriginal) {
   const hoy = new Date();
-  const [ini, fin] = rangoMes(hoy.getFullYear(), hoy.getMonth());
+  const [ini, fin] = rangoMes(Number(item.fecha.slice(0, 4)), Number(item.fecha.slice(5, 7)) - 1);
   const base = {
     fecha: item.fecha, importe: item.importe, concepto: item.concepto,
     categoria: item.categoria, tipo: item.tipo, lugar: item.lugar, texto_original: textoOriginal,
@@ -190,9 +190,29 @@ export function comparativa(listaFijos, historial) {
   });
 }
 
+// ---------- Modo privado ----------
+// Oculta todas las cantidades para poder enseñar la app. Se recuerda en este dispositivo.
+let privado = false;
+try { privado = localStorage.getItem('gastos-privado') === '1'; } catch { /* sin almacenamiento */ }
+export const esPrivado = () => privado;
+export function cambiarPrivado() {
+  privado = !privado;
+  try { localStorage.setItem('gastos-privado', privado ? '1' : '0'); } catch { /* nada */ }
+  document.documentElement.classList.toggle('privado', privado);
+  return privado;
+}
+if (typeof document !== 'undefined') document.documentElement.classList.toggle('privado', privado);
+
 // ---------- Utilidades de presentación ----------
-export const eur = (n) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-export const eur0 = (n) => Math.round(Number(n)).toLocaleString('es-ES') + ' €';
+const OCULTO = '•••';
+export const eur = (n) => privado ? OCULTO : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+export const eur0 = (n) => privado ? OCULTO : Math.round(Number(n)).toLocaleString('es-ES') + ' €';
+// En modo privado, en vez de la cifra: un semáforo.
+export const semaforo = (queda) => queda >= 0
+  ? '<span class="semaforo ok"><span class="luz"></span>Vas bien</span>'
+  : '<span class="semaforo mal"><span class="luz"></span>En negativo</span>';
+export const OJO_ABIERTO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+export const OJO_CERRADO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1"/><path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 export const COLORES = {
   'Vivienda': '#0F5F57', 'Suministros': '#5FB3A6', 'Comida': '#E08A3C', 'Comer fuera': '#F3C98B',
   'Transporte': '#1F4FA8', 'Suscripciones': '#8E5BB5', 'Seguros': '#A9B6D6', 'Salud': '#C2412D',

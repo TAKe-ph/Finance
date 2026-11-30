@@ -1,6 +1,7 @@
-import * as db from './db.js?v=5';
-import { conSesion, esc } from './login.js?v=5';
-import { OBJETIVO_AHORRO } from './config.js?v=5';
+import * as db from './db.js?v=6';
+import { conSesion, esc } from './login.js?v=6';
+import { parsear } from './parser.js?v=6';
+import { OBJETIVO_AHORRO } from './config.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
@@ -22,6 +23,36 @@ conSesion(async () => {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+  const pintarOjos = () => document.querySelectorAll('.ojo').forEach((b) => {
+    b.innerHTML = db.esPrivado() ? db.OJO_CERRADO : db.OJO_ABIERTO;
+    b.setAttribute('aria-pressed', String(db.esPrivado()));
+    b.title = db.esPrivado() ? 'Mostrar cantidades' : 'Ocultar cantidades';
+  });
+  pintarOjos();
+  document.querySelectorAll('.ojo').forEach((b) => b.addEventListener('click', () => { db.cambiarPrivado(); pintarOjos(); cargar(); }));
+
+  // Apuntar desde el ordenador, con fecha
+  $('ap-fecha').value = db.iso(new Date());
+  $('ap-fecha').max = db.iso(new Date());
+  $('ap-texto').addEventListener('input', () => {
+    const r = parsear($('ap-texto').value);
+    if (r.ok && r.items[0].fechaDicha) $('ap-fecha').value = r.items[0].fecha;
+  });
+  $('form-apuntar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const frase = $('ap-texto').value.trim();
+    const r = parsear(frase);
+    if (!r.ok) { $('ap-msg').textContent = r.error; return; }
+    try {
+      for (const it of r.items) { it.fecha = $('ap-fecha').value || it.fecha; await db.guardarItem(it, frase); }
+      $('ap-msg').textContent = `Guardado: ${r.items.map((i) => i.concepto).join(', ')} · ${$('ap-fecha').value.split('-').reverse().join('/')}`;
+      $('ap-texto').value = '';
+      const f = $('ap-fecha').value; anio = Number(f.slice(0, 4)); mes = Number(f.slice(5, 7)) - 1;
+      $('ap-fecha').value = db.iso(new Date());
+      cargar();
+    } catch (err) { $('ap-msg').textContent = 'No se pudo guardar: ' + err.message; }
+  });
+
   try { await db.apuntarFijosAutomaticos(); } catch (e) { console.error(e); }
   cargar();
 });
@@ -46,10 +77,12 @@ function pintarKpis(movs) {
   const r = db.resumen(movs);
   $('k-entrado').textContent = db.eur0(r.entrado);
   $('k-salido').textContent = db.eur0(r.salido);
-  $('k-queda').textContent = db.eur0(r.queda);
+  if (db.esPrivado()) $('k-queda').innerHTML = r.entrado || r.salido ? db.semaforo(r.queda) : '—';
+  else $('k-queda').textContent = db.eur0(r.queda);
+  $('k-tarjeta').className = 'tarjeta kpi ' + (r.queda < 0 ? 'rojo' : 'verde');
   $('k-barra').style.width = r.entrado ? Math.min(100, r.salido / r.entrado * 100) + '%' : '0';
   const falta = OBJETIVO_AHORRO - r.queda;
-  $('k-objetivo').textContent = !r.entrado ? 'Apunta tu nómina: «ingreso nómina 1560»'
+  $('k-objetivo').textContent = db.esPrivado() ? 'Cantidades ocultas' : !r.entrado ? 'Apunta tu nómina: «ingreso nómina 1560»'
     : falta > 0 ? `Objetivo ${db.eur0(OBJETIVO_AHORRO)} · faltan ${db.eur0(falta)}` : `Objetivo ${db.eur0(OBJETIVO_AHORRO)} cumplido ✓`;
 }
 
@@ -69,7 +102,7 @@ function pintarDias(movs) {
   const finde = dias.filter((d) => d.finde), lab = dias.filter((d) => !d.finde);
   const media = (a) => a.length ? a.reduce((s, d) => s + d.total, 0) / a.length : 0;
   const mF = media(finde), mL = media(lab);
-  $('aviso-dias').innerHTML = mF > mL * 1.5 && mF > 5
+  $('aviso-dias').innerHTML = !db.esPrivado() && mF > mL * 1.5 && mF > 5
     ? `<div class="aviso">Un día de fin de semana gastas de media ${db.eur0(mF)}, frente a ${db.eur0(mL)} entre semana.</div>` : '';
 }
 

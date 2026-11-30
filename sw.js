@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra rápido. Los datos siempre van a Supabase.
-const CACHE = 'gastos-v5';
+const CACHE = 'gastos-v6';
 const ARCHIVOS = ['./manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (e) => {

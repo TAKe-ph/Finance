@@ -111,3 +111,18 @@ td.imp { text-align: right; font-weight: 600; white-space: nowrap; }
 .selector { display: flex; gap: 6px; background: var(--gris); border-radius: 999px; padding: 4px; align-items: center; }
 .selector button { border: none; background: transparent; color: var(--texto); padding: 10px 14px; border-radius: 999px; }
 .selector .mes { font-weight: 600; min-width: 140px; text-align: center; }
+
+/* ---------- Modo privado ---------- */
+.ojo { border: none; width: 44px; height: 44px; border-radius: 14px; background: var(--gris); color: var(--texto); display: inline-flex; align-items: center; justify-content: center; }
+.privado .ojo { background: var(--texto); color: var(--fondo); }
+.semaforo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
+.semaforo .luz { width: 16px; height: 16px; border-radius: 50%; }
+.semaforo.ok { color: #1E7A3C; } .semaforo.ok .luz { background: #22A05A; box-shadow: 0 0 0 4px rgba(34,160,90,.2); }
+.semaforo.mal { color: #B3261E; } .semaforo.mal .luz { background: #D93025; box-shadow: 0 0 0 4px rgba(217,48,37,.2); }
+.kpi.verde .semaforo { color: #fff; }
+.kpi.rojo { background: #B3261E; color: #fff; }
+.kpi.rojo .suave, .kpi.rojo .semaforo { color: #fff; }
+.solo-privado { display: none; }
+.privado .solo-privado { display: inline; }
+.privado .solo-publico { display: none !important; }
+input[type=date] { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--linea); background: var(--tarjeta); color: var(--texto); }

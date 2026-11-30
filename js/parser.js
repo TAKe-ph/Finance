@@ -5,6 +5,7 @@
 //   "fijo Spotify 10,99 día 5"        -> gasto fijo (se repite cada mes)
 //   "agua casa madre 32,40 alterno"   -> gasto alterno (se turna entre casas)
 //   "ingreso nómina 1560"             -> ingreso
+//   "ingreso nómina 1560 hace 10 días" -> con otra fecha (también "ayer", "el 20 de noviembre", "el lunes")
 // La palabra clave puede ir al principio o al final.
 
 export const CATEGORIAS = {
@@ -34,6 +35,47 @@ const NUM_PALABRAS = {
   veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
   treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100,
 };
+
+const MESES_N = { enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5, julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9, noviembre: 10, diciembre: 11 };
+const DIAS_SEM = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
+
+const isoLocal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const restar = (hoy, n) => { const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()); d.setDate(d.getDate() - n); return d; };
+
+// Busca una fecha dicha ("ayer", "hace 10 días", "el 20 de noviembre", "el lunes"...).
+// Devuelve { fecha: Date|null, texto } con la expresión quitada del texto.
+function extraerFecha(t, hoy, permitirDiaSuelto) {
+  const n = sinTildes(t.toLowerCase());
+  const quitar = (m) => (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length));
+  let m;
+  if ((m = n.match(/\b(anteayer|antes\s+de\s+ayer)\b/))) return { fecha: restar(hoy, 2), texto: quitar(m) };
+  if ((m = n.match(/\bayer\b/))) return { fecha: restar(hoy, 1), texto: quitar(m) };
+  if ((m = n.match(/\bhoy\b/))) return { fecha: restar(hoy, 0), texto: quitar(m) };
+  if ((m = n.match(/\bhace\s+(\d{1,3})\s+(dias?|semanas?|mes(?:es)?)\b/))) {
+    const k = parseInt(m[1], 10);
+    if (m[2].startsWith('sem')) return { fecha: restar(hoy, k * 7), texto: quitar(m) };
+    if (m[2].startsWith('mes')) { const d = new Date(hoy.getFullYear(), hoy.getMonth() - k, hoy.getDate()); return { fecha: d, texto: quitar(m) }; }
+    return { fecha: restar(hoy, k), texto: quitar(m) };
+  }
+  if ((m = n.match(/\b(?:el\s+)?(?:dia\s+)?(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/))) {
+    let d = new Date(hoy.getFullYear(), MESES_N[m[2]], parseInt(m[1], 10));
+    if (d > hoy) d = new Date(hoy.getFullYear() - 1, MESES_N[m[2]], parseInt(m[1], 10));
+    return { fecha: d, texto: quitar(m) };
+  }
+  if ((m = n.match(/\b(?:el\s+)?(?:pasado\s+)?(domingo|lunes|martes|miercoles|jueves|viernes|sabado)(?:\s+pasado)?\b/))) {
+    const diff = (hoy.getDay() - DIAS_SEM[m[1]] + 7) % 7;
+    return { fecha: restar(hoy, diff), texto: quitar(m) };
+  }
+  if (permitirDiaSuelto && (m = n.match(/\b(?:d[i]a|el)\s+(\d{1,2})\b(?!\s*[.,]\d)/))) {
+    const dia = parseInt(m[1], 10);
+    if (dia >= 1 && dia <= 31) {
+      let d = new Date(hoy.getFullYear(), hoy.getMonth(), dia);
+      if (d > hoy) d = new Date(hoy.getFullYear(), hoy.getMonth() - 1, dia);
+      return { fecha: d, texto: quitar(m) };
+    }
+  }
+  return { fecha: null, texto: t };
+}
 
 const sinTildes = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -109,7 +151,14 @@ export function parsear(fraseOriginal, hoy = new Date()) {
   t = t.replace(/\b(gasto\s+)?(alterno|alterna|alternado|alternada|alternos|fijo|fija|fijos)\b/gi, ' ')
        .replace(/\b(ingreso|ingresos|cobro|cobrado)\b/gi, ' ');
 
-  // 2. Día ("día 5", "el 5")
+  // 2. Fecha ("ayer", "hace 10 días", "el 20 de noviembre"). En gastos sueltos e ingresos,
+  //    "día 20" también es una fecha; en fijos y alternos es el día del mes en que se paga.
+  const esPlantilla = tipo === 'fijo' || tipo === 'alterno';
+  const f = extraerFecha(t, hoy, !esPlantilla);
+  t = f.texto;
+  const fechaDicha = f.fecha;
+
+  // 3. Día de pago de un fijo ("día 5", "el 5")
   let dia = null;
   const mDia = t.match(/\b(?:d[ií]a|el)\s+(\d{1,2})\b(?!\s*[.,]\d)/i);
   if (mDia) {
@@ -145,7 +194,7 @@ export function parsear(fraseOriginal, hoy = new Date()) {
     }
   }
 
-  const fecha = hoy.toISOString().slice(0, 10);
+  const fecha = isoLocal(fechaDicha || hoy);
   const items = trozos.map(({ importe, texto }) => {
     let lugar = null;
     let resto = texto;
@@ -163,6 +212,7 @@ export function parsear(fraseOriginal, hoy = new Date()) {
       dia,
       lugar,
       fecha,
+      fechaDicha: !!fechaDicha,
     };
   });
 

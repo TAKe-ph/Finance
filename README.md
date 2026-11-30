@@ -16,10 +16,16 @@ Las dos usan los mismos datos, guardados en Supabase.
 | `fijo Spotify 10,99 día 5` | Gasto fijo: se apunta solo cada mes |
 | `agua casa madre 32,40 alterno` | Gasto alterno: te dice a qué casa le toca |
 | `ingreso nómina 1560` | Ingreso |
+| `ingreso nómina 1560 hace 10 días` | Con otra fecha (también `ayer`, `anteayer`, `el viernes`, `el día 20`, `el 20 de noviembre`) |
 
 La palabra `fijo`, `alterno` o `ingreso` puede ir al principio o al final. Si no dices ninguna, es un gasto esporádico.
 
 Los fijos se apuntan solos dos días después de su fecha. Si una factura cambia (la luz, por ejemplo), dila otra vez con el importe nuevo y se corrige.
+
+Antes de guardar puedes cambiar la fecha a mano. En el panel del ordenador también puedes apuntar, con su fecha.
+
+## Modo privado
+El botón del ojo oculta todas las cantidades (`•••`). En lugar de lo que te queda verás un semáforo: verde si vas bien, rojo si estás en negativo. Se recuerda en cada dispositivo.
 
 ## Puesta en marcha
 
