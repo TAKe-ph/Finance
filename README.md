@@ -15,8 +15,8 @@ Las dos usan los mismos datos, guardados en Supabase.
 | `1,36 verdura 2,50 pan` | Dos gastos a la vez |
 | `fijo Spotify 10,99 día 5` | Gasto fijo: se apunta solo cada mes |
 | `agua casa madre 32,40 alterno` | Gasto alterno: te dice a qué casa le toca |
-| `ingreso nómina 1560` | Ingreso |
-| `ingreso nómina 1560 hace 10 días` | Con otra fecha (también `ayer`, `anteayer`, `el viernes`, `el día 20`, `el 20 de noviembre`) |
+| `ingreso nómina 1500` | Ingreso |
+| `ingreso nómina 1500 hace 10 días` | Con otra fecha (también `ayer`, `anteayer`, `el viernes`, `el día 20`, `el 20 de noviembre`) |
 
 La palabra `fijo`, `alterno` o `ingreso` puede ir al principio o al final. Si no dices ninguna, es un gasto esporádico.
 

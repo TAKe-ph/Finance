@@ -1,7 +1,7 @@
-import * as db from './db.js?v=6';
-import { conSesion, esc } from './login.js?v=6';
-import { parsear } from './parser.js?v=6';
-import { OBJETIVO_AHORRO } from './config.js?v=6';
+import * as db from './db.js?v=7';
+import { conSesion, esc } from './login.js?v=7';
+import { parsear } from './parser.js?v=7';
+import { OBJETIVO_AHORRO } from './config.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
@@ -82,7 +82,7 @@ function pintarKpis(movs) {
   $('k-tarjeta').className = 'tarjeta kpi ' + (r.queda < 0 ? 'rojo' : 'verde');
   $('k-barra').style.width = r.entrado ? Math.min(100, r.salido / r.entrado * 100) + '%' : '0';
   const falta = OBJETIVO_AHORRO - r.queda;
-  $('k-objetivo').textContent = db.esPrivado() ? 'Cantidades ocultas' : !r.entrado ? 'Apunta tu nómina: «ingreso nómina 1560»'
+  $('k-objetivo').textContent = db.esPrivado() ? 'Cantidades ocultas' : !r.entrado ? 'Apunta tu nómina: «ingreso nómina …»'
     : falta > 0 ? `Objetivo ${db.eur0(OBJETIVO_AHORRO)} · faltan ${db.eur0(falta)}` : `Objetivo ${db.eur0(OBJETIVO_AHORRO)} cumplido ✓`;
 }
 

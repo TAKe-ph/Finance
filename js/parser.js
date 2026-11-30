@@ -4,8 +4,8 @@
 //   "1,36 verdura 2,50 pan"           -> dos esporádicos
 //   "fijo Spotify 10,99 día 5"        -> gasto fijo (se repite cada mes)
 //   "agua casa madre 32,40 alterno"   -> gasto alterno (se turna entre casas)
-//   "ingreso nómina 1560"             -> ingreso
-//   "ingreso nómina 1560 hace 10 días" -> con otra fecha (también "ayer", "el 20 de noviembre", "el lunes")
+//   "ingreso nómina 1500"             -> ingreso
+//   "ingreso nómina 1500 hace 10 días" -> con otra fecha (también "ayer", "el 20 de noviembre", "el lunes")
 // La palabra clave puede ir al principio o al final.
 
 export const CATEGORIAS = {
