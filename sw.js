@@ -1,7 +1,6 @@
 // Guarda la app en el móvil para que abra rápido. Los datos siempre van a Supabase.
-const CACHE = 'gastos-v4';
-const ARCHIVOS = ['./', './index.html', './panel.html', './css/estilo.css', './js/parser.js', './js/db.js',
-  './js/login.js', './js/movil.js', './js/panel.js', './js/config.js', './manifest.webmanifest', './icons/icon.svg'];
+const CACHE = 'gastos-v5';
+const ARCHIVOS = ['./manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));

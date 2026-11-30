@@ -1,7 +1,7 @@
-import { parsear } from './parser.js';
-import * as db from './db.js';
-import { conSesion, esc, toast } from './login.js';
-import { OBJETIVO_AHORRO } from './config.js';
+import { parsear } from './parser.js?v=5';
+import * as db from './db.js?v=5';
+import { conSesion, esc, toast } from './login.js?v=5';
+import { OBJETIVO_AHORRO } from './config.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
