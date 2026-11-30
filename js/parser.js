@@ -126,7 +126,7 @@ function extraerLugar(texto) {
   return { lugar: null, resto: t };
 }
 
-// Importe: 1,36 | 1.36 | 10 con 99 | 10 euros 99 | 10 euros con 99 céntimos | 1560
+// Importe: 1,36 | 1.36 | 10 con 99 | 10 euros 99 | 10 euros con 99 céntimos | 1500
 const RE_IMPORTE = /(\d+(?:\.\d{3})*)(?:\s*(?:[.,'])\s*(\d{1,2})(?!\d)|\s*(?:euros?|€)?\s*(?:con|y)\s+(\d{1,2})(?:\s*c[eé]ntimos?)?|\s*(?:euros?|€)\s+(\d{1,2})\s*(?:c[eé]ntimos?)?)?(?:\s*(?:euros?|€))?/gi;
 
 function limpiarConcepto(s) {
