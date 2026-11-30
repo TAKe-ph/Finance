@@ -1,0 +1,190 @@
+import { parsear } from './parser.js';
+import * as db from './db.js';
+import { conSesion, esc, toast } from './login.js';
+import { OBJETIVO_AHORRO } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+conSesion(async () => {
+  $('hoy-fecha').textContent = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('salir').onclick = async () => { await db.salir(); location.reload(); };
+  prepararNav();
+  prepararVoz();
+  $('form-escribir').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('txt').value.trim();
+    if (v) { procesar(v); $('txt').value = ''; }
+  });
+  try { const n = await db.apuntarFijosAutomaticos(); if (n) toast(`He apuntado ${n} gasto${n > 1 ? 's' : ''} fijo${n > 1 ? 's' : ''} de este mes`); } catch (e) { console.error(e); }
+  refrescar();
+});
+
+// ---------- Navegación ----------
+function prepararNav() {
+  document.querySelectorAll('.nav button').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      document.querySelectorAll('.vista').forEach((v) => v.classList.toggle('oculto', v.id !== b.dataset.vista));
+      refrescar();
+    });
+  });
+}
+
+// ---------- Voz ----------
+let rec = null, escuchando = false;
+function prepararVoz() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const boton = $('mic');
+  if (!SR) {
+    $('mic-estado').textContent = 'Tu navegador no permite dictar: escríbelo abajo';
+    boton.disabled = true; boton.style.opacity = .5;
+    return;
+  }
+  rec = new SR();
+  rec.lang = 'es-ES';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  let final = '';
+  rec.onstart = () => { escuchando = true; final = ''; $('mic-anillo').classList.add('escuchando'); $('mic-estado').textContent = 'Te escucho…'; $('oido').textContent = ''; };
+  rec.onresult = (e) => {
+    let interino = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript; else interino += e.results[i][0].transcript;
+    }
+    $('oido').textContent = '«' + (final + interino).trim() + '»';
+  };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') toast('Activa el permiso del micrófono'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Error de voz: ' + e.error); };
+  rec.onend = () => {
+    escuchando = false;
+    $('mic-anillo').classList.remove('escuchando');
+    $('mic-estado').textContent = 'Pulsa y di tu gasto';
+    if (final.trim()) procesar(final.trim());
+  };
+  boton.addEventListener('click', () => { if (escuchando) rec.stop(); else { try { rec.start(); } catch { /* ya activo */ } } });
+}
+
+// ---------- Interpretar y confirmar ----------
+function procesar(frase) {
+  $('oido').textContent = '«' + frase + '»';
+  const r = parsear(frase);
+  const cont = $('previa');
+  if (!r.ok) { cont.innerHTML = `<div class="aviso">${esc(r.error)}</div>`; return; }
+  const faltaLugar = r.items.some((i) => i.tipo === 'alterno' && !i.lugar);
+  cont.innerHTML = r.items.map((it, i) => `
+    <div class="item">
+      <span class="punto" style="background:${db.colorDe(it.categoria)}"></span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600">${esc(it.concepto)}</div>
+        <div class="mini">${TIPO_TXT[it.tipo]} · ${esc(it.categoria)}${it.lugar ? ' · ' + esc(it.lugar) : ''}${it.dia ? ' · día ' + it.dia : ''}</div>
+      </div>
+      <span style="font-weight:600">${db.eur(it.importe)}</span>
+      <button class="borrar" data-quitar="${i}" aria-label="Quitar ${esc(it.concepto)}">✕</button>
+    </div>`).join('') +
+    (faltaLugar ? '<div class="aviso">¿De qué casa es? Di «casa madre» o «mi casa».</div>' : '') +
+    `<div style="display:flex;gap:8px"><button class="btn" id="guardar" style="flex:1">Guardar ${r.items.length > 1 ? 'los ' + r.items.length : ''}</button><button class="btn sec" id="cancelar">Cancelar</button></div>`;
+
+  let items = [...r.items];
+  cont.querySelectorAll('[data-quitar]').forEach((b) => b.onclick = () => {
+    items = items.filter((_, i) => i !== Number(b.dataset.quitar));
+    b.closest('.item').remove();
+    if (!items.length) cont.innerHTML = '';
+  });
+  $('cancelar').onclick = () => { cont.innerHTML = ''; $('oido').textContent = ''; };
+  $('guardar').onclick = async () => {
+    $('guardar').disabled = true;
+    try {
+      for (const it of items) await db.guardarItem(it, frase);
+      if ('vibrate' in navigator) navigator.vibrate(30);
+      toast(items.length === 1 ? `Guardado: ${items[0].concepto} · ${db.eur(items[0].importe)}` : `Guardados ${items.length} gastos`);
+      cont.innerHTML = ''; $('oido').textContent = '';
+      refrescar();
+    } catch (e) {
+      toast('No se pudo guardar: ' + e.message);
+      $('guardar').disabled = false;
+    }
+  };
+}
+
+// ---------- Pintar ----------
+async function refrescar() {
+  const hoy = new Date();
+  const [ini, fin] = db.rangoMes(hoy.getFullYear(), hoy.getMonth());
+  try {
+    const [movs, listaFijos] = await Promise.all([db.movimientosEntre(ini, fin), db.fijos()]);
+    pintarHablar(movs);
+    pintarResumen(movs, hoy);
+    const hist = await db.historialDe(listaFijos.map((f) => f.nombre));
+    pintarFijos(listaFijos, hist);
+  } catch (e) { console.error(e); toast('No he podido cargar los datos'); }
+}
+
+function filaMov(m) {
+  return `<div class="fila">
+    <span class="punto" style="background:${db.colorDe(m.categoria)}"></span>
+    <div class="crece"><span>${esc(m.concepto)}</span><span class="mini">${TIPO_TXT[m.tipo]}${m.lugar ? ' · ' + esc(m.lugar) : ''} · ${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}</span></div>
+    <span style="font-weight:600">${m.tipo === 'ingreso' ? '+' : ''}${db.eur(m.importe)}</span>
+    <button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button>
+  </div>`;
+}
+
+function pintarHablar(movs) {
+  const hoyIso = db.iso(new Date());
+  const deHoy = movs.filter((m) => m.fecha === hoyIso && m.tipo !== 'ingreso').reduce((a, m) => a + Number(m.importe), 0);
+  $('hoy-total').textContent = db.eur(deHoy);
+  const u = $('ultimos');
+  u.innerHTML = movs.slice(0, 6).map(filaMov).join('') || '<p class="mini">Aún no has apuntado nada este mes.</p>';
+  u.querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {
+    if (!confirm('¿Borrar este apunte?')) return;
+    await db.borrarMovimiento(b.dataset.borrar); refrescar();
+  });
+}
+
+function pintarResumen(movs, hoy) {
+  const r = db.resumen(movs);
+  $('res-mes').textContent = db.MESES[hoy.getMonth()].replace(/^./, (c) => c.toUpperCase());
+  $('res-donut').innerHTML = db.donutSVG(r.categorias, 250, 46);
+  $('res-salido').textContent = db.eur0(r.salido);
+  $('res-queda').textContent = r.entrado ? `te quedan ${db.eur0(r.queda)}` : 'di «ingreso nómina…»';
+  $('res-queda').style.color = r.queda >= 0 ? 'var(--acento)' : 'var(--aviso)';
+  $('res-leyenda').innerHTML = r.categorias.map((c) =>
+    `<div><span class="punto" style="background:${db.colorDe(c.nombre)}"></span><span>${esc(c.nombre)}</span><span class="suave">${Math.round(c.pct * 100)}%</span></div>`).join('');
+  const sueltos = movs.filter((m) => m.tipo === 'esporadico');
+  const pequenos = sueltos.filter((m) => Number(m.importe) < 10);
+  const sumPeq = pequenos.reduce((a, m) => a + Number(m.importe), 0);
+  let aviso = '';
+  if (r.entrado && r.queda < OBJETIVO_AHORRO) aviso += `<div class="aviso"><b>Te faltan ${db.eur0(OBJETIVO_AHORRO - r.queda)}</b> para tu objetivo de ahorro de ${db.eur0(OBJETIVO_AHORRO)}.</div>`;
+  if (pequenos.length >= 5) aviso += `<div class="aviso" style="margin-top:8px">Gastos pequeños (menos de 10 €): <b>${pequenos.length} compras que suman ${db.eur0(sumPeq)}</b>.</div>`;
+  $('res-aviso').innerHTML = aviso;
+}
+
+function pintarFijos(listaFijos, hist) {
+  const toca = db.teToca(listaFijos, hist);
+  $('fij-toca').innerHTML = toca.length ? `<div class="toca">
+    <span class="mini">Este mes te toca pagar</span>
+    ${toca.map((t) => `<div class="caja">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FD3C6" stroke-width="2" aria-hidden="true"><path d="M12 2.7s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></svg>
+      <div style="flex:1"><div style="font-weight:600">${esc(t.nombre)} · ${esc(t.toca)}</div><div class="mini">${t.pagado ? 'Ya pagado ✓' : 'Pendiente'} · el próximo: ${esc(t.siguiente)}</div></div>
+    </div>`).join('')}</div>` : '';
+
+  const comp = db.comparativa(listaFijos, hist);
+  const totalDiff = comp.reduce((a, c) => a + (c.diff || 0), 0);
+  $('fij-total').textContent = comp.some((c) => c.diff != null) ? `${totalDiff >= 0 ? '+' : ''}${db.eur(totalDiff)}/mes` : 'aún sin datos';
+  $('fij-total').className = 'etiqueta ' + (totalDiff > 0.005 ? 'sube' : totalDiff < -0.005 ? 'baja' : 'igual');
+  $('fij-lista').innerHTML = comp.map((c) => {
+    const cls = c.diff == null ? 'igual' : c.diff > 0.005 ? 'sube' : c.diff < -0.005 ? 'baja' : 'igual';
+    const txt = c.diff == null ? 'nuevo' : Math.abs(c.diff) < 0.005 ? '= igual' : (c.diff > 0 ? '↑ ' : '↓ ') + db.eur(Math.abs(c.diff));
+    return `<div class="fila">
+      <div class="crece"><span>${esc(c.nombre)}</span><span class="mini">${c.tipo === 'alterno' ? 'alterno' : 'día ' + (c.dia ?? '?')} · ${db.eur(c.actual)}${c.contra ? ' · vs ' + c.contra : ''}</span></div>
+      <span class="etiqueta ${cls}">${txt}</span>
+      <button class="borrar" data-quitar-fijo="${c.id}" aria-label="Dejar de seguir ${esc(c.nombre)}">✕</button>
+    </div>`;
+  }).join('') || '<p class="mini">Di «fijo Spotify 10,99 día 5» para añadir el primero.</p>';
+  $('fij-lista').querySelectorAll('[data-quitar-fijo]').forEach((b) => b.onclick = async () => {
+    if (!confirm('¿Dejar de apuntar este fijo cada mes?')) return;
+    await db.borrarFijo(b.dataset.quitarFijo); refrescar();
+  });
+}

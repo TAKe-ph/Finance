@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de gastos</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<section id="login" class="login oculto">
+  <div class="tarjeta">
+    <h1>Panel de gastos</h1>
+    <p class="suave" style="margin:0">Entra con el mismo email que en el móvil.</p>
+    <form style="display:flex;flex-direction:column;gap:10px">
+      <label for="email" class="mini">Email</label>
+      <input id="email" type="email" required autocomplete="email" placeholder="tu@email.com">
+      <button class="btn" type="submit">Enviarme el enlace</button>
+    </form>
+    <p id="login-msg" class="mini" role="status"></p>
+  </div>
+</section>
+
+<main id="app" class="panel oculto">
+  <header class="fila-flex" style="justify-content:space-between;align-items:center">
+    <div>
+      <div class="suave" style="font-size:14px">Tu dinero</div>
+      <h1 id="titulo-mes" style="font-size:34px">—</h1>
+    </div>
+    <div class="fila-flex" style="align-items:center">
+      <div class="selector">
+        <button id="mes-ant" aria-label="Mes anterior">‹</button>
+        <span class="mes" id="mes-nombre">—</span>
+        <button id="mes-sig" aria-label="Mes siguiente">›</button>
+      </div>
+      <button class="btn sec" id="exportar" type="button">Descargar Excel</button>
+      <a class="btn sec" href="index.html" style="text-decoration:none">Apuntar</a>
+    </div>
+  </header>
+
+  <div class="fila-flex">
+    <div class="tarjeta kpi"><span class="suave">Ha entrado</span><span class="num" id="k-entrado">0 €</span></div>
+    <div class="tarjeta kpi"><span class="suave">Ha salido</span><span class="num" id="k-salido">0 €</span><div class="barra"><span id="k-barra" style="width:0"></span></div></div>
+    <div class="tarjeta kpi verde"><span class="suave">Te queda</span><span class="num" id="k-queda">0 €</span><span class="suave" id="k-objetivo"></span></div>
+  </div>
+
+  <div class="fila-flex">
+    <section class="tarjeta" style="flex:1 1 340px;display:flex;flex-direction:column;gap:16px">
+      <h2>¿En qué se va?</h2>
+      <div class="donut-centro">
+        <div id="donut"></div>
+        <div class="dentro"><span class="mini">Lo que más</span><span id="donut-top" style="font-size:18px;font-weight:600">—</span></div>
+      </div>
+      <div class="leyenda" id="leyenda"></div>
+    </section>
+    <section class="tarjeta" style="flex:2 1 460px;display:flex;flex-direction:column;gap:14px">
+      <div class="fila-flex" style="justify-content:space-between;align-items:baseline"><h2>Gasto suelto, día a día</h2><span class="mini">sin fijos · naranja = fin de semana</span></div>
+      <div class="dias" id="dias" role="img" aria-label="Gasto esporádico por día"></div>
+      <div class="fila-flex mini" style="justify-content:space-between"><span>día 1</span><span>día 15</span><span id="dia-fin">día 30</span></div>
+      <div id="aviso-dias"></div>
+    </section>
+  </div>
+
+  <div class="fila-flex">
+    <section style="flex:1 1 340px;display:flex;flex-direction:column;gap:14px">
+      <div id="toca"></div>
+      <section class="tarjeta" style="display:flex;flex-direction:column;gap:8px">
+        <h2>Por tipo</h2>
+        <div id="por-tipo"></div>
+      </section>
+    </section>
+    <section class="tarjeta" style="flex:2 1 460px;display:flex;flex-direction:column;gap:10px">
+      <div class="fila-flex" style="justify-content:space-between;align-items:baseline"><h2>Fijos frente al año pasado</h2><span class="etiqueta igual" id="comp-total"></span></div>
+      <div id="comp"></div>
+    </section>
+  </div>
+
+  <section class="tarjeta" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Todos los apuntes del mes</h2>
+    <div class="tabla-caja">
+      <table>
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Categoría</th><th style="text-align:right">Importe</th><th><span class="oculto">Borrar</span></th></tr></thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <button class="btn sec" id="salir" type="button" style="align-self:flex-start">Cerrar sesión</button>
+</main>
+
+<script type="module" src="js/panel.js"></script>
+</body>
+</html>

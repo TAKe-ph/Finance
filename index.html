@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5F57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<title>Gastos por voz</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<section id="login" class="login oculto">
+  <div class="tarjeta">
+    <h1>Gastos por voz</h1>
+    <p class="suave" style="margin:0">Entra con tu email. Te llegará un enlace, sin contraseñas.</p>
+    <form style="display:flex;flex-direction:column;gap:10px">
+      <label for="email" class="mini">Email</label>
+      <input id="email" type="email" required autocomplete="email" placeholder="tu@email.com">
+      <button class="btn" type="submit">Enviarme el enlace</button>
+    </form>
+    <p id="login-msg" class="mini" role="status"></p>
+  </div>
+</section>
+
+<main id="app" class="movil oculto">
+
+  <!-- ===== HABLAR ===== -->
+  <section id="v-hablar" class="vista" style="display:flex;flex-direction:column;gap:16px;flex:1">
+    <div class="cabecera">
+      <div>
+        <div class="mini" id="hoy-fecha"></div>
+        <h1>Hola</h1>
+      </div>
+      <div style="text-align:right">
+        <div class="mini">Hoy</div>
+        <div class="num" style="font-size:20px;font-weight:700" id="hoy-total">0,00 €</div>
+      </div>
+    </div>
+
+    <div class="mic-zona">
+      <span id="mic-estado" style="font-weight:600">Pulsa y di tu gasto</span>
+      <div class="mic-anillo" id="mic-anillo">
+        <button class="mic" id="mic" aria-label="Hablar un gasto">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+        </button>
+      </div>
+      <p id="oido" class="suave" style="margin:0;min-height:20px;text-align:center"></p>
+      <div class="ejemplos">
+        <span class="chip">«verdura 1,36»</span>
+        <span class="chip fijo">«fijo Spotify 10,99 día 5»</span>
+        <span class="chip alterno">«agua casa madre 32,40 alterno»</span>
+        <span class="chip ingreso">«ingreso nómina 1560»</span>
+      </div>
+    </div>
+
+    <div id="previa" class="previa"></div>
+
+    <form id="form-escribir" class="escribir">
+      <label for="txt" class="oculto">Escribir un gasto</label>
+      <input id="txt" type="text" placeholder="…o escríbelo: pan 1,20" autocomplete="off">
+      <button class="btn" type="submit">OK</button>
+    </form>
+
+    <div class="tarjeta" style="padding:6px 16px">
+      <div class="mini" style="padding-top:10px">Últimos apuntes</div>
+      <div id="ultimos"></div>
+    </div>
+  </section>
+
+  <!-- ===== RESUMEN ===== -->
+  <section id="v-resumen" class="vista oculto" style="display:flex;flex-direction:column;gap:16px">
+    <div class="cabecera"><h1 id="res-mes">Este mes</h1></div>
+    <div class="donut-centro">
+      <div id="res-donut"></div>
+      <div class="dentro">
+        <span class="mini">Gastado</span>
+        <span class="num" style="font-size:28px;font-weight:700" id="res-salido">0 €</span>
+        <span class="mini" id="res-queda" style="font-weight:600"></span>
+      </div>
+    </div>
+    <div class="leyenda" id="res-leyenda"></div>
+    <div id="res-aviso"></div>
+  </section>
+
+  <!-- ===== FIJOS ===== -->
+  <section id="v-fijos" class="vista oculto" style="display:flex;flex-direction:column;gap:16px">
+    <div class="cabecera"><h1>Fijos</h1></div>
+    <div id="fij-toca"></div>
+    <div class="cabecera">
+      <h2>Frente al año pasado</h2>
+      <span id="fij-total" class="etiqueta igual"></span>
+    </div>
+    <div class="tarjeta" style="padding:4px 16px" id="fij-lista"></div>
+    <p class="mini" style="margin:0">Los fijos se apuntan solos cada mes, dos días después de su fecha. Si una factura cambia, dila otra vez: «fijo luz 52,30».</p>
+    <button class="btn sec" id="salir" type="button">Cerrar sesión</button>
+  </section>
+
+  <nav class="nav" role="tablist" aria-label="Secciones">
+    <button role="tab" aria-selected="true" data-vista="v-hablar">Hablar</button>
+    <button role="tab" aria-selected="false" data-vista="v-resumen">Resumen</button>
+    <button role="tab" aria-selected="false" data-vista="v-fijos">Fijos</button>
+  </nav>
+</main>
+
+<script type="module" src="js/movil.js"></script>
+</body>
+</html>
