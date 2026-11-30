@@ -30,28 +30,30 @@ export async function conSesion(arrancar) {
     history.replaceState(null, '', location.pathname);
   }
 
-  let email = '';
+  const emailDe = () => login.querySelector('input[type=email]').value.trim();
+
+  // Entrar con email y contraseña (no gasta emails).
   document.getElementById('form-email').addEventListener('submit', async (e) => {
     e.preventDefault();
-    email = login.querySelector('input[type=email]').value.trim();
-    msg.textContent = 'Enviando…';
-    try {
-      await entrarConEmail(email);
-      document.getElementById('form-codigo').classList.remove('oculto');
-      document.getElementById('codigo').focus();
-      msg.textContent = 'Te he enviado un email a ' + email + '. Pulsa el enlace UNA sola vez y en este mismo dispositivo.';
-    } catch (err) {
-      msg.textContent = 'No se pudo enviar: ' + err.message;
-    }
+    msg.textContent = 'Entrando…';
+    const { error } = await sb.auth.signInWithPassword({ email: emailDe(), password: document.getElementById('clave').value });
+    msg.textContent = error
+      ? (error.message.includes('Invalid login') ? 'Email o contraseña incorrectos.' : 'No se pudo entrar: ' + error.message)
+      : '';
   });
 
-  document.getElementById('form-codigo').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const token = document.getElementById('codigo').value.replace(/\D/g, '');
-    if (!token) return;
-    msg.textContent = 'Comprobando…';
-    const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-    msg.textContent = error ? 'Código incorrecto o caducado. Pide otro.' : '';
+  // Alternativa: enlace por email.
+  document.getElementById('pedir-enlace').addEventListener('click', async () => {
+    if (!emailDe()) { msg.textContent = 'Escribe primero tu email.'; return; }
+    msg.textContent = 'Enviando…';
+    try {
+      await entrarConEmail(emailDe());
+      msg.textContent = 'Te he enviado un enlace. Púlsalo una sola vez y en este mismo dispositivo.';
+    } catch (err) {
+      msg.textContent = err.message.includes('rate limit')
+        ? 'Se han enviado demasiados emails. Espera una hora o entra con contraseña.'
+        : 'No se pudo enviar: ' + err.message;
+    }
   });
 }
 

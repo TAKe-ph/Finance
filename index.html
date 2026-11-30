@@ -17,16 +17,14 @@
 <section id="login" class="login oculto">
   <div class="tarjeta">
     <h1>Gastos por voz</h1>
-    <p class="suave" style="margin:0">Entra con tu email. Te llegará un enlace al email, sin contraseñas.</p>
+    <p class="suave" style="margin:0">Entra con tu email. Entra con tu email y tu contraseña.</p>
     <form id="form-email" style="display:flex;flex-direction:column;gap:10px">
       <label for="email" class="mini">Email</label>
       <input id="email" type="email" required autocomplete="email" placeholder="tu@email.com">
-      <button class="btn" type="submit">Enviarme el enlace</button>
-    </form>
-    <form id="form-codigo" class="oculto" style="display:flex;flex-direction:column;gap:10px">
-      <label for="codigo" class="mini">Si tu email trae un código, escríbelo aquí</label>
-      <input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" style="letter-spacing:4px;font-size:22px;text-align:center">
+      <label for="clave" class="mini">Contraseña</label>
+      <input id="clave" type="password" required autocomplete="current-password" style="width:100%;font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid var(--linea);background:var(--tarjeta);color:var(--texto)">
       <button class="btn" type="submit">Entrar</button>
+      <button class="btn sec" type="button" id="pedir-enlace">O envíame un enlace por email</button>
     </form>
     <p id="login-msg" class="mini" role="status"></p>
   </div>
