@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel de gastos</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilo.css?v=8">
+<link rel="stylesheet" href="css/estilo.css?v=9">
 </head>
 <body>
 
@@ -93,6 +93,24 @@
     </section>
   </div>
 
+  <section id="madre" class="madre oculto">
+    <div class="fila-flex" style="justify-content:space-between;align-items:center">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <h2>Cuenta de tu madre</h2>
+        <span class="mini" id="madre-sub"></span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end">
+        <span class="mini">Te debe</span>
+        <span class="num" id="madre-debe"></span>
+      </div>
+    </div>
+    <div class="tabla-caja"><table style="color:#fff"><tbody id="madre-lista"></tbody></table></div>
+    <div class="fila-flex" id="madre-botones">
+      <button class="btn" type="button" id="madre-copiar">Copiar mensaje para ella</button>
+      <button class="btn sec" type="button" id="madre-pagado">Me lo ha pagado todo</button>
+    </div>
+  </section>
+
   <section class="tarjeta" style="display:flex;flex-direction:column;gap:10px">
     <h2>Todos los apuntes del mes</h2>
     <div class="tabla-caja">
@@ -106,6 +124,6 @@
   <button class="btn sec" id="salir" type="button" style="align-self:flex-start">Cerrar sesión</button>
 </main>
 
-<script type="module" src="js/panel.js?v=8"></script>
+<script type="module" src="js/panel.js?v=9"></script>
 </body>
 </html>

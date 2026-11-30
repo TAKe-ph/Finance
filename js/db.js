@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=8';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=9';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
 export const sb = configurado ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -66,6 +66,7 @@ export async function guardarItem(item, textoOriginal) {
   const base = {
     fecha: item.fecha, importe: item.importe, concepto: item.concepto,
     categoria: item.categoria, tipo: item.tipo, lugar: item.lugar, texto_original: textoOriginal,
+    de_madre: !!item.deMadre,
   };
 
   if (item.tipo === 'fijo' || item.tipo === 'alterno') {
@@ -76,6 +77,7 @@ export async function guardarItem(item, textoOriginal) {
     const plantilla = {
       nombre: item.concepto, importe: item.importe, categoria: item.categoria, tipo: item.tipo,
       dia: item.dia ?? existente?.dia ?? hoy.getDate(), lugares: [...lugares], activo: true,
+      de_madre: item.tipo === 'fijo' ? !!item.deMadre : false,
     };
     const { error: e1 } = existente
       ? await sb.from('gastos_fijos').update(plantilla).eq('id', existente.id)
@@ -114,7 +116,7 @@ export async function apuntarFijosAutomaticos() {
     .map((f) => ({
       fecha: iso(new Date(hoy.getFullYear(), hoy.getMonth(), Math.min(f.dia, ultimoDia))),
       importe: f.importe, concepto: f.nombre, categoria: f.categoria, tipo: 'fijo',
-      texto_original: '(apuntado automáticamente)',
+      texto_original: '(apuntado automáticamente)', de_madre: !!f.de_madre,
     }));
   if (nuevos.length) {
     const { error } = await sb.from('gastos_movimientos').insert(nuevos);
@@ -123,12 +125,43 @@ export async function apuntarFijosAutomaticos() {
   return nuevos.length;
 }
 
+// ---------- Cuenta de tu madre ----------
+// Todo lo que has pagado por ella menos lo que te ha devuelto. Las devoluciones
+// tachan primero los gastos más antiguos; lo que queda es lo pendiente.
+export async function cuentaMadre() {
+  const { data, error } = await sb.from('gastos_movimientos').select('*')
+    .or('de_madre.eq.true,tipo.eq.devolucion').order('fecha', { ascending: true }).order('created_at', { ascending: true });
+  if (error) throw error;
+  const suyos = data.filter((m) => m.de_madre || m.tipo === 'devolucion');
+  const gastos = suyos.filter((m) => m.tipo !== 'devolucion');
+  const devoluciones = suyos.filter((m) => m.tipo === 'devolucion');
+  const adelantado = gastos.reduce((a, m) => a + Number(m.importe), 0);
+  const devuelto = devoluciones.reduce((a, m) => a + Number(m.importe), 0);
+  let resto = devuelto;
+  const pendientes = [];
+  for (const g of gastos) {
+    const v = Number(g.importe);
+    if (resto >= v - 0.005) { resto -= v; continue; }
+    pendientes.push({ ...g, falta: Math.round((v - resto) * 100) / 100 });
+    resto = 0;
+  }
+  return { debe: Math.round((adelantado - devuelto) * 100) / 100, adelantado, devuelto, pendientes, devoluciones: devoluciones.reverse() };
+}
+
+// Mensaje para mandarle a tu madre con lo que tiene pendiente.
+export function mensajeMadre(c) {
+  const f = (n) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const lineas = c.pendientes.map((p) => `• ${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)} ${p.concepto.replace(/\s*madre\s*/i, ' ').trim()}: ${f(p.falta)}`);
+  return `Hola mamá, esto es lo que he pagado de tu parte:\n${lineas.join('\n')}\n\nTotal: ${f(c.debe)}`;
+}
+
 // ---------- Cálculos ----------
 export function resumen(movs) {
   let entrado = 0, salido = 0;
   const porCategoria = {};
   for (const m of movs) {
     const v = Number(m.importe);
+    if (m.de_madre || m.tipo === 'devolucion') continue; // lo de tu madre va en su propia cuenta
     if (m.tipo === 'ingreso') { entrado += v; continue; }
     salido += v;
     porCategoria[m.categoria] = (porCategoria[m.categoria] || 0) + v;
@@ -143,7 +176,7 @@ export function gastoPorDia(movs, anio, mes) {
   const dias = new Date(anio, mes + 1, 0).getDate();
   const arr = Array.from({ length: dias }, (_, i) => ({ dia: i + 1, total: 0, finde: [0, 6].includes(new Date(anio, mes, i + 1).getDay()) }));
   for (const m of movs) {
-    if (m.tipo !== 'esporadico') continue;
+    if (m.tipo !== 'esporadico' || m.de_madre) continue;
     const d = parseInt(m.fecha.slice(8, 10), 10);
     arr[d - 1].total += Number(m.importe);
   }

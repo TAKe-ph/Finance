@@ -43,3 +43,10 @@ create policy "fijos: solo los míos"
   on public.gastos_fijos for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Cuenta de tu madre: gastos que pagas tú y ella te devuelve.
+alter table public.gastos_movimientos add column if not exists de_madre boolean not null default false;
+alter table public.gastos_fijos add column if not exists de_madre boolean not null default false;
+alter table public.gastos_movimientos drop constraint if exists gastos_movimientos_tipo_check;
+alter table public.gastos_movimientos add constraint gastos_movimientos_tipo_check
+  check (tipo in ('esporadico', 'fijo', 'alterno', 'ingreso', 'devolucion'));

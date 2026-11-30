@@ -6,14 +6,16 @@
 //   "agua casa madre 32,40 alterno"   -> gasto alterno (se turna entre casas)
 //   "ingreso nómina 1500"             -> ingreso
 //   "ingreso nómina 1500 hace 10 días" -> con otra fecha (también "ayer", "el 20 de noviembre", "el lunes")
+//   "luz madre 41,48"                 -> lo pagas tú, pero va a la cuenta de tu madre
+//   "madre me devuelve 200"           -> tu madre te devuelve dinero
 // La palabra clave puede ir al principio o al final.
 
 export const CATEGORIAS = {
   'Comida':        ['verdura', 'fruta', 'pan', 'super', 'supermercado', 'mercadona', 'lidl', 'carrefour', 'bonpreu', 'carne', 'pollo', 'pescado', 'leche', 'huevos', 'comida', 'compra', 'agua embotellada', 'aldi', 'dia', 'bonarea', 'bonàrea', 'fruteria', 'frutería', 'consum'],
   'Comer fuera':   ['bar', 'cafe', 'café', 'restaurante', 'menu', 'menú', 'cena', 'almuerzo', 'desayuno', 'glovo', 'just eat', 'uber eats', 'kebab', 'pizza', 'burger', 'cerveza', 'copa', 'tapas'],
   'Vivienda':      ['hipoteca', 'alquiler', 'comunidad', 'ibi', 'derrama', 'tejado', 'prestamo', 'préstamo', 'ferreteria', 'ferretería', 'leroy', 'bricomart', 'obra'],
-  'Suministros':   ['agua', 'luz', 'gas', 'internet', 'fibra', 'movil', 'móvil', 'telefono', 'teléfono'],
-  'Suscripciones': ['spotify', 'netflix', 'hbo', 'max', 'disney', 'prime', 'amazon prime', 'icloud', 'google one', 'youtube', 'gimnasio', 'gym', 'chatgpt', 'claude'],
+  'Suministros':   ['agua', 'luz', 'gas', 'energy', 'endesa', 'iberdrola', 'naturgy', 'aigues', 'internet', 'fibra', 'movil', 'móvil', 'telefono', 'teléfono'],
+  'Suscripciones': ['spotify', 'netflix', 'hbo', 'max', 'disney', 'prime', 'amazon prime', 'icloud', 'google one', 'youtube', 'gimnasio', 'gym', 'chatgpt', 'claude', 'linktree'],
   'Seguros':       ['seguro', 'seguros', 'planeta'],
   'Transporte':    ['gasolina', 'diesel', 'metro', 'bus', 'autobus', 'autobús', 'tren', 'renfe', 'parking', 'peaje', 'taxi', 'uber', 'cabify', 't-usual', 'tusual', 'coche', 'taller'],
   'Salud':         ['farmacia', 'medico', 'médico', 'dentista', 'fisio', 'optica', 'óptica'],
@@ -145,9 +147,13 @@ export function parsear(fraseOriginal, hoy = new Date()) {
 
   // 1. Tipo por palabra clave (al principio o al final)
   let tipo = 'esporadico';
-  if (/\b(alterno|alterna|alternado|alternada|alternos)\b/.test(tn)) tipo = 'alterno';
+  const hayMadre = /\b(madre|mama|mami)\b/.test(tn);
+  const esDevolucion = hayMadre && /\b(devuelve|devuelto|devolvio|devolucion|me paga|me pago|me ha pagado|pagado|paga|pago)\b/.test(tn) && !/\b(fijo|fija|alterno|alterna)\b/.test(tn);
+  if (esDevolucion) tipo = 'devolucion';
+  else if (/\b(alterno|alterna|alternado|alternada|alternos)\b/.test(tn)) tipo = 'alterno';
   else if (/\b(fijo|fija|fijos)\b/.test(tn)) tipo = 'fijo';
   else if (/\b(ingreso|ingresos|cobro|cobrado|nomina|sueldo)\b/.test(tn)) tipo = 'ingreso';
+  if (esDevolucion) t = t.replace(/\b(me\s+ha\s+pagado|me\s+pag[oó]|me\s+paga|devuelve|devuelto|devolvi[oó]|devoluci[oó]n|pagado|paga|pago|madre|mam[aá]|mami)\b/gi, ' ');
   t = t.replace(/\b(gasto\s+)?(alterno|alterna|alternado|alternada|alternos|fijo|fija|fijos)\b/gi, ' ')
        .replace(/\b(ingreso|ingresos|cobro|cobrado)\b/gi, ' ');
 
@@ -203,12 +209,16 @@ export function parsear(fraseOriginal, hoy = new Date()) {
       lugar = r.lugar;
       resto = r.resto;
     }
-    const concepto = cap(limpiarConcepto(resto)) || (tipo === 'ingreso' ? 'Ingreso' : 'Sin concepto');
+    let concepto = cap(limpiarConcepto(resto)) || (tipo === 'ingreso' ? 'Ingreso' : 'Sin concepto');
+    if (tipo === 'devolucion') concepto = 'Devolución madre';
+    // Gasto que pagas tú pero te devuelve tu madre: "luz madre 45", "agua casa madre alterno"
+    const deMadre = tipo !== 'ingreso' && tipo !== 'devolucion' && (hayMadre || lugar === 'Casa madre');
     return {
       tipo,
       importe,
       concepto,
-      categoria: tipo === 'ingreso' ? 'Ingresos' : categoriaDe(concepto),
+      deMadre,
+      categoria: tipo === 'ingreso' ? 'Ingresos' : tipo === 'devolucion' ? 'Madre' : categoriaDe(concepto),
       dia,
       lugar,
       fecha,

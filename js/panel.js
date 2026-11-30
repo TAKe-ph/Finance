@@ -1,10 +1,10 @@
-import * as db from './db.js?v=8';
-import { conSesion, esc } from './login.js?v=8';
-import { parsear } from './parser.js?v=8';
-import { OBJETIVO_AHORRO } from './config.js?v=8';
+import * as db from './db.js?v=9';
+import { conSesion, esc } from './login.js?v=9';
+import { parsear } from './parser.js?v=9';
+import { OBJETIVO_AHORRO } from './config.js?v=9';
 
 const $ = (id) => document.getElementById(id);
-const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
+const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve' };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 let anio = new Date().getFullYear();
@@ -71,6 +71,30 @@ async function cargar() {
   pintarPorTipo(movs);
   pintarComparativa(listaFijos, hist);
   pintarTabla(movs);
+  pintarMadre(await db.cuentaMadre());
+}
+
+function pintarMadre(c) {
+  const sec = $('madre');
+  if (!c.pendientes.length && !c.devoluciones.length) { sec.classList.add('oculto'); return; }
+  sec.classList.remove('oculto');
+  $('madre-debe').textContent = c.debe > 0.005 ? db.eur(c.debe) : 'Nada ✓';
+  $('madre-sub').textContent = `Has adelantado ${db.eur(c.adelantado)} · te ha devuelto ${db.eur(c.devuelto)}`;
+  $('madre-lista').innerHTML = c.pendientes.map((p) => `<tr>
+    <td style="border-color:rgba(255,255,255,.12)">${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}/${p.fecha.slice(2, 4)}</td>
+    <td style="border-color:rgba(255,255,255,.12)">${esc(p.concepto)}</td>
+    <td class="imp" style="border-color:rgba(255,255,255,.12)">${db.eur(p.falta)}</td></tr>`).join('')
+    || '<tr><td class="mini">Está al día.</td></tr>';
+  $('madre-botones').classList.toggle('oculto', c.debe <= 0.005);
+  $('madre-copiar').onclick = async () => {
+    try { await navigator.clipboard.writeText(db.mensajeMadre(c)); $('madre-copiar').textContent = 'Copiado ✓'; setTimeout(() => { $('madre-copiar').textContent = 'Copiar mensaje para ella'; }, 2000); }
+    catch { prompt('Copia este mensaje:', db.mensajeMadre(c)); }
+  };
+  $('madre-pagado').onclick = async () => {
+    if (!confirm(`¿Te ha pagado los ${db.eur(c.debe)}?`)) return;
+    await db.guardarItem({ tipo: 'devolucion', importe: c.debe, concepto: 'Devolución madre', categoria: 'Madre', fecha: db.iso(new Date()) }, '(marcado como pagado)');
+    cargar();
+  };
 }
 
 function pintarKpis(movs) {
@@ -115,7 +139,7 @@ function pintarToca(listaFijos, hist) {
 
 function pintarPorTipo(movs) {
   const tot = {};
-  for (const m of movs) if (m.tipo !== 'ingreso') tot[m.tipo] = (tot[m.tipo] || 0) + Number(m.importe);
+  for (const m of movs) if (m.tipo !== 'ingreso' && m.tipo !== 'devolucion' && !m.de_madre) tot[m.tipo] = (tot[m.tipo] || 0) + Number(m.importe);
   const total = Object.values(tot).reduce((a, b) => a + b, 0) || 1;
   $('por-tipo').innerHTML = ['fijo', 'alterno', 'esporadico'].map((t) => `
     <div class="comp"><span class="nombre">${TIPO_TXT[t]}</span><div class="pista"><span style="width:${((tot[t] || 0) / total) * 100}%;background:${t === 'esporadico' ? '#E08A3C' : t === 'fijo' ? '#0F5F57' : '#5FB3A6'}"></span></div><span class="valor">${db.eur0(tot[t] || 0)}</span></div>`).join('');
@@ -139,10 +163,10 @@ function pintarComparativa(listaFijos, hist) {
 function pintarTabla(movs) {
   $('tabla').innerHTML = movs.map((m) => `<tr>
     <td>${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}</td>
-    <td>${esc(m.concepto)}${m.lugar ? ' <span class="mini">· ' + esc(m.lugar) + '</span>' : ''}</td>
+    <td>${esc(m.concepto)}${m.lugar ? ' <span class="mini">· ' + esc(m.lugar) + '</span>' : ''}${m.de_madre ? ' <span class="chip madre-chip">Madre</span>' : ''}</td>
     <td><span class="chip ${m.tipo === 'esporadico' ? '' : m.tipo}">${TIPO_TXT[m.tipo]}</span></td>
     <td><span class="punto" style="background:${db.colorDe(m.categoria)}"></span> ${esc(m.categoria)}</td>
-    <td class="imp">${m.tipo === 'ingreso' ? '+' : ''}${db.eur(m.importe)}</td>
+    <td class="imp">${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? '+' : ''}${db.eur(m.importe)}</td>
     <td><button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button></td>
   </tr>`).join('') || '<tr><td colspan="6" class="mini">No hay apuntes este mes.</td></tr>';
   $('tabla').querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {

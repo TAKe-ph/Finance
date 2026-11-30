@@ -1,10 +1,10 @@
-import { parsear } from './parser.js?v=8';
-import * as db from './db.js?v=8';
-import { conSesion, esc, toast } from './login.js?v=8';
-import { OBJETIVO_AHORRO } from './config.js?v=8';
+import { parsear } from './parser.js?v=9';
+import * as db from './db.js?v=9';
+import { conSesion, esc, toast } from './login.js?v=9';
+import { OBJETIVO_AHORRO } from './config.js?v=9';
 
 const $ = (id) => document.getElementById(id);
-const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso' };
+const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve' };
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -89,7 +89,7 @@ function procesar(frase) {
       <span class="punto" style="background:${db.colorDe(it.categoria)}"></span>
       <div style="flex:1;min-width:0">
         <div style="font-weight:600">${esc(it.concepto)}</div>
-        <div class="mini">${TIPO_TXT[it.tipo]} · ${esc(it.categoria)}${it.lugar ? ' · ' + esc(it.lugar) : ''}${it.dia ? ' · día ' + it.dia : ''}</div>
+        <div class="mini">${TIPO_TXT[it.tipo]} · ${esc(it.categoria)}${it.lugar ? ' · ' + esc(it.lugar) : ''}${it.dia ? ' · día ' + it.dia : ''}${it.deMadre ? ' · <b>a cuenta de tu madre</b>' : ''}</div>
         <label class="mini" style="display:flex;align-items:center;gap:6px;margin-top:6px">Fecha
           <input type="date" data-fecha="${i}" value="${it.fecha}" max="${db.iso(new Date())}"></label>
       </div>
@@ -133,21 +133,22 @@ async function refrescar() {
     pintarResumen(movs, hoy);
     const hist = await db.historialDe(listaFijos.map((f) => f.nombre));
     pintarFijos(listaFijos, hist);
+    pintarMadre(await db.cuentaMadre());
   } catch (e) { console.error(e); toast('No he podido cargar los datos'); }
 }
 
 function filaMov(m) {
   return `<div class="fila">
     <span class="punto" style="background:${db.colorDe(m.categoria)}"></span>
-    <div class="crece"><span>${esc(m.concepto)}</span><span class="mini">${TIPO_TXT[m.tipo]}${m.lugar ? ' · ' + esc(m.lugar) : ''} · ${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}</span></div>
-    <span style="font-weight:600">${m.tipo === 'ingreso' ? '+' : ''}${db.eur(m.importe)}</span>
+    <div class="crece"><span>${esc(m.concepto)}</span><span class="mini">${TIPO_TXT[m.tipo]}${m.lugar ? ' · ' + esc(m.lugar) : ''}${m.de_madre ? ' · Madre' : ''} · ${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}</span></div>
+    <span style="font-weight:600">${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? '+' : ''}${db.eur(m.importe)}</span>
     <button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button>
   </div>`;
 }
 
 function pintarHablar(movs) {
   const hoyIso = db.iso(new Date());
-  const deHoy = movs.filter((m) => m.fecha === hoyIso && m.tipo !== 'ingreso').reduce((a, m) => a + Number(m.importe), 0);
+  const deHoy = movs.filter((m) => m.fecha === hoyIso && m.tipo !== 'ingreso' && m.tipo !== 'devolucion' && !m.de_madre).reduce((a, m) => a + Number(m.importe), 0);
   $('hoy-total').textContent = db.eur(deHoy);
   const u = $('ultimos');
   u.innerHTML = movs.slice(0, 6).map(filaMov).join('') || '<p class="mini">Aún no has apuntado nada este mes.</p>';
@@ -174,6 +175,34 @@ function pintarResumen(movs, hoy) {
   if (r.entrado && r.queda < OBJETIVO_AHORRO && !db.esPrivado()) aviso += `<div class="aviso"><b>Te faltan ${db.eur0(OBJETIVO_AHORRO - r.queda)}</b> para tu objetivo de ahorro de ${db.eur0(OBJETIVO_AHORRO)}.</div>`;
   if (pequenos.length >= 5 && !db.esPrivado()) aviso += `<div class="aviso" style="margin-top:8px">Gastos pequeños (menos de 10 €): <b>${pequenos.length} compras que suman ${db.eur0(sumPeq)}</b>.</div>`;
   $('res-aviso').innerHTML = aviso;
+}
+
+function pintarMadre(c) {
+  const caja = $('res-madre');
+  if (!c.pendientes.length && !c.devoluciones.length) { caja.innerHTML = ''; return; }
+  caja.innerHTML = `<div class="madre">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+      <span class="mini">Tu madre te debe</span>
+      <span class="num">${c.debe > 0.005 ? db.eur(c.debe) : 'Nada ✓'}</span>
+    </div>
+    <div>${c.pendientes.map((p) => `<div class="fila"><div class="crece"><span>${esc(p.concepto)}</span><span class="mini">${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}</span></div><span style="font-weight:600">${db.eur(p.falta)}</span></div>`).join('')}</div>
+    ${c.debe > 0.005 ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="madre-enviar" style="flex:1">Enviarle la cuenta</button>
+      <button class="btn sec" id="madre-pagado" style="flex:1">Me lo ha pagado</button>
+    </div>` : ''}
+    <span class="mini">Si te paga una parte, escribe «madre me devuelve 100».</span>
+  </div>`;
+  if (c.debe <= 0.005) return;
+  $('madre-enviar').onclick = async () => {
+    const txt = db.mensajeMadre(c);
+    try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(txt); toast('Copiado: pégalo en WhatsApp'); } catch { prompt('Copia este mensaje:', txt); }
+  };
+  $('madre-pagado').onclick = async () => {
+    if (!confirm(`¿Te ha pagado los ${db.eur(c.debe)}?`)) return;
+    await db.guardarItem({ tipo: 'devolucion', importe: c.debe, concepto: 'Devolución madre', categoria: 'Madre', fecha: db.iso(new Date()) }, '(marcado como pagado)');
+    toast('Apuntado: tu madre está al día'); refrescar();
+  };
 }
 
 function pintarFijos(listaFijos, hist) {

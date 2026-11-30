@@ -126,3 +126,12 @@ td.imp { text-align: right; font-weight: 600; white-space: nowrap; }
 .privado .solo-privado { display: inline; }
 .privado .solo-publico { display: none !important; }
 input[type=date] { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--linea); background: var(--tarjeta); color: var(--texto); }
+
+/* ---------- Cuenta de tu madre ---------- */
+.madre { background: #3B2A55; color: #fff; border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.madre .mini { color: #D9CCEB; }
+.madre .num { font-size: 32px; font-weight: 700; }
+.madre .fila { border-bottom-color: rgba(255,255,255,.12); }
+.madre .btn { background: #fff; color: #3B2A55; }
+.madre .btn.sec { background: rgba(255,255,255,.14); color: #fff; }
+.chip.madre-chip { background: #EDE5F7; color: #3B2A55; }

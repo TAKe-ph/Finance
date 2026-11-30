@@ -24,6 +24,10 @@ Los fijos se apuntan solos dos días después de su fecha. Si una factura cambia
 
 Antes de guardar puedes cambiar la fecha a mano. En el panel del ordenador también puedes apuntar, con su fecha.
 
+## Cuenta de tu madre
+Si en la frase dices `madre`, el gasto va a su cuenta y no cuenta como tuyo: `luz madre 41,48`, `fijo hipoteca Hospitalet madre 570 día 1`. El agua alterna de `casa madre` también.
+Cuando te pague: `madre me devuelve 200`, o el botón **Me lo ha pagado**. El botón **Enviarle la cuenta** prepara un mensaje con todo lo pendiente.
+
 ## Modo privado
 El botón del ojo oculta todas las cantidades (`•••`). En lugar de lo que te queda verás un semáforo: verde si vas bien, rojo si estás en negativo. Se recuerda en cada dispositivo.
 
