@@ -1,10 +1,13 @@
-import { parsear } from './parser.js?v=10';
-import * as db from './db.js?v=10';
-import { conSesion, esc, toast } from './login.js?v=10';
-import { OBJETIVO_AHORRO } from './config.js?v=10';
+import { parsear } from './parser.js?v=11';
+import * as db from './db.js?v=11';
+import { conSesion, esc, toast } from './login.js?v=11';
+import { OBJETIVO_AHORRO } from './config.js?v=11';
 
 const $ = (id) => document.getElementById(id);
-const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve' };
+const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve', saldo: 'Saldo' };
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+let verAnio = new Date().getFullYear();
+let verMes = new Date().getMonth();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -12,6 +15,8 @@ conSesion(async () => {
   $('hoy-fecha').textContent = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   $('salir').onclick = async () => { await db.salir(); location.reload(); };
   pintarOjos();
+  $('res-ant').onclick = () => { verMes--; if (verMes < 0) { verMes = 11; verAnio--; } refrescar(); };
+  $('res-sig').onclick = () => { verMes++; if (verMes > 11) { verMes = 0; verAnio++; } refrescar(); };
   document.querySelectorAll('.ojo').forEach((b) => b.addEventListener('click', () => { db.cambiarPrivado(); pintarOjos(); refrescar(); }));
   prepararNav();
   prepararVoz();
@@ -128,12 +133,16 @@ async function refrescar() {
   const hoy = new Date();
   const [ini, fin] = db.rangoMes(hoy.getFullYear(), hoy.getMonth());
   try {
-    const [movs, listaFijos] = await Promise.all([db.movimientosEntre(ini, fin), db.fijos()]);
-    pintarHablar(movs);
-    pintarResumen(movs, hoy);
+    const [vIni, vFin] = db.rangoMes(verAnio, verMes);
+    const [movs, listaFijos, ult, movsVer, saldo, madre] = await Promise.all([
+      db.movimientosEntre(ini, fin), db.fijos(), db.ultimos(15), db.movimientosEntre(vIni, vFin), db.saldoActual(), db.cuentaMadre(),
+    ]);
+    pintarHablar(movs, ult);
+    pintarResumen(movsVer);
+    pintarSaldo(saldo, madre);
     const hist = await db.historialDe(listaFijos.map((f) => f.nombre));
     pintarFijos(listaFijos, hist);
-    pintarMadre(await db.cuentaMadre());
+    pintarMadre(madre);
   } catch (e) { console.error(e); toast('No he podido cargar los datos'); }
 }
 
@@ -141,32 +150,49 @@ function filaMov(m) {
   return `<div class="fila">
     <span class="punto" style="background:${db.colorDe(m.categoria)}"></span>
     <div class="crece"><span>${esc(m.concepto)}</span><span class="mini">${TIPO_TXT[m.tipo]}${m.lugar ? ' · ' + esc(m.lugar) : ''}${m.de_madre ? ' · Madre' : ''} · ${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}</span></div>
-    ${m.tipo === 'ingreso' || m.tipo === 'devolucion'
+    ${m.tipo === 'saldo'
+      ? `<span style="font-weight:600;white-space:nowrap">= ${db.eur(m.importe)}</span>`
+      : m.tipo === 'ingreso' || m.tipo === 'devolucion'
       ? `<span class="mas" style="font-weight:600;white-space:nowrap">${db.signo('+')}${db.eur(m.importe)}</span>`
       : `<span class="menos" style="font-weight:600;white-space:nowrap">${db.signo('−')}${db.eur(m.importe)}</span>`}
     <button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button>
   </div>`;
 }
 
-function pintarHablar(movs) {
+function pintarHablar(movs, ult) {
   const hoyIso = db.iso(new Date());
-  const deHoy = movs.filter((m) => m.fecha === hoyIso && m.tipo !== 'ingreso' && m.tipo !== 'devolucion' && !m.de_madre).reduce((a, m) => a + Number(m.importe), 0);
+  const deHoy = movs.filter((m) => m.fecha === hoyIso && ['esporadico', 'fijo', 'alterno'].includes(m.tipo) && !m.de_madre).reduce((a, m) => a + Number(m.importe), 0);
   $('hoy-total').textContent = db.signo(deHoy ? '−' : '') + db.eur(deHoy);
   const u = $('ultimos');
-  u.innerHTML = movs.slice(0, 6).map(filaMov).join('') || '<p class="mini">Aún no has apuntado nada este mes.</p>';
+  u.innerHTML = ult.map(filaMov).join('') || '<p class="mini">Aún no has apuntado nada.</p>';
   u.querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {
     if (!confirm('¿Borrar este apunte?')) return;
     await db.borrarMovimiento(b.dataset.borrar); refrescar();
   });
 }
 
-function pintarResumen(movs, hoy) {
+function pintarSaldo(saldo, madre) {
+  const caja = $('res-saldo');
+  if (!saldo) {
+    caja.innerHTML = `<div class="saldo"><span class="mini">¿Cuánto tienes en el banco?</span><span>Escribe <b>«saldo 250»</b> con lo que tengas ahora, sumando tus cuentas.</span></div>`;
+    return;
+  }
+  const debe = madre.debe > 0.005 ? madre.debe : 0;
+  caja.innerHTML = `<div class="saldo">
+    <span class="mini">Tienes ahora en el banco</span>
+    <span class="num">${db.esPrivado() ? db.semaforo(saldo.total) : db.eur(saldo.total)}</span>
+    ${debe ? `<span class="mini">+ ${db.eur(debe)} que te debe tu madre = <b>${db.eur(saldo.total + debe)}</b> cuando te pague</span>` : ''}
+    <span class="mini">Desde tu saldo del ${saldo.desde.slice(8, 10)}/${saldo.desde.slice(5, 7)}. Si no cuadra con el banco, escribe «saldo …» de nuevo.</span>
+  </div>`;
+}
+
+function pintarResumen(movs) {
   const r = db.resumen(movs);
-  $('res-mes').textContent = db.MESES[hoy.getMonth()].replace(/^./, (c) => c.toUpperCase());
+  $('res-mes').textContent = cap(db.MESES[verMes]) + (verAnio !== new Date().getFullYear() ? ' ' + verAnio : '');
   $('res-donut').innerHTML = db.donutSVG(r.categorias, 250, 46);
   $('res-salido').textContent = db.eur0(r.salido);
   if (db.esPrivado()) $('res-queda').innerHTML = r.entrado ? db.semaforo(r.queda) : '';
-  else $('res-queda').textContent = r.entrado ? `te quedan ${db.eur0(r.queda)}` : 'di «ingreso nómina…»';
+  else $('res-queda').textContent = r.entrado ? `este mes: ${r.queda >= 0 ? '+' : '−'}${db.eur0(Math.abs(r.queda))}` : 'sin ingresos este mes';
   $('res-queda').style.color = r.queda >= 0 ? 'var(--acento)' : 'var(--aviso)';
   $('res-leyenda').innerHTML = r.categorias.map((c) =>
     `<div><span class="punto" style="background:${db.colorDe(c.nombre)}"></span><span>${esc(c.nombre)}</span><span class="suave">${Math.round(c.pct * 100)}%</span></div>`).join('');
@@ -181,19 +207,28 @@ function pintarResumen(movs, hoy) {
 
 function pintarMadre(c) {
   const caja = $('res-madre');
-  if (!c.pendientes.length && !c.devoluciones.length) { caja.innerHTML = ''; return; }
+  if (!c.pendientes.length && !c.devoluciones.length) return;
+  const pendientesIds = new Set(c.pendientes.map((p) => p.id));
+  const historial = c.todos.filter((m) => !pendientesIds.has(m.id));
   caja.innerHTML = `<div class="madre">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
       <span class="mini">Tu madre te debe</span>
       <span class="num">${c.debe > 0.005 ? db.eur(c.debe) : 'Nada ✓'}</span>
     </div>
-    <div>${c.pendientes.map((p) => `<div class="fila"><div class="crece"><span>${esc(p.concepto)}</span><span class="mini">${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}</span></div><span style="font-weight:600">${db.eur(p.falta)}</span></div>`).join('')}</div>
+    ${c.pendientes.length ? `<div class="grupo">Pendiente (${c.pendientes.length})</div>` : ''}
+    <div>${c.pendientes.slice().reverse().map((p) => `<div class="fila"><div class="crece"><span>${esc(p.concepto)}</span><span class="mini">${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}/${p.fecha.slice(2, 4)}${Number(p.falta) < Number(p.importe) - 0.005 ? ' · faltan ' + db.eur(p.falta) + ' de ' + db.eur(p.importe) : ''}</span></div><span style="font-weight:600;white-space:nowrap">${db.eur(p.falta)}</span><button class="borrar" style="color:#D9CCEB" data-borrar-m="${p.id}" aria-label="Borrar ${esc(p.concepto)}">✕</button></div>`).join('')}</div>
     ${c.debe > 0.005 ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" id="madre-enviar" style="flex:1">Enviarle la cuenta</button>
       <button class="btn sec" id="madre-pagado" style="flex:1">Me lo ha pagado</button>
     </div>` : ''}
     <span class="mini">Si te paga una parte, escribe «madre me devuelve 100».</span>
+    ${historial.length ? `<div class="grupo">Ya pagado</div>
+    <div>${historial.map((m) => `<div class="fila ${m.tipo === 'devolucion' ? '' : 'pagado'}"><div class="crece"><span>${esc(m.concepto)}</span><span class="mini">${m.fecha.slice(8, 10)}/${m.fecha.slice(5, 7)}/${m.fecha.slice(2, 4)}</span></div><span style="font-weight:600;white-space:nowrap">${m.tipo === 'devolucion' ? db.signo('+') : ''}${db.eur(m.importe)}</span><button class="borrar" style="color:#D9CCEB" data-borrar-m="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button></div>`).join('')}</div>` : ''}
   </div>`;
+  caja.querySelectorAll('[data-borrar-m]').forEach((b) => b.onclick = async () => {
+    if (!confirm('¿Borrar este apunte?')) return;
+    await db.borrarMovimiento(b.dataset.borrarM); refrescar();
+  });
   if (c.debe <= 0.005) return;
   $('madre-enviar').onclick = async () => {
     const txt = db.mensajeMadre(c);

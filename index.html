@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/estilo.css?v=10">
+<link rel="stylesheet" href="css/estilo.css?v=11">
 </head>
 <body>
 
@@ -82,7 +82,13 @@
 
   <!-- ===== RESUMEN ===== -->
   <section id="v-resumen" class="vista oculto" style="display:flex;flex-direction:column;gap:16px">
-    <div class="cabecera"><h1 id="res-mes">Este mes</h1><button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button></div>
+    <div class="cabecera"><h1>Resumen</h1><button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button></div>
+    <div id="res-saldo"></div>
+    <div class="selector" style="align-self:center">
+      <button type="button" id="res-ant" aria-label="Mes anterior">‹</button>
+      <span class="mes" id="res-mes">—</span>
+      <button type="button" id="res-sig" aria-label="Mes siguiente">›</button>
+    </div>
     <div class="donut-centro">
       <div id="res-donut"></div>
       <div class="dentro">
@@ -93,7 +99,12 @@
     </div>
     <div class="leyenda" id="res-leyenda"></div>
     <div id="res-aviso"></div>
-    <div id="res-madre"></div>
+  </section>
+
+  <!-- ===== MADRE ===== -->
+  <section id="v-madre" class="vista oculto" style="display:flex;flex-direction:column;gap:16px">
+    <div class="cabecera"><h1>Tu madre</h1><button class="ojo" type="button" aria-label="Ocultar o mostrar cantidades"></button></div>
+    <div id="res-madre"><p class="mini">Aún no has apuntado nada de tu madre. Escribe por ejemplo «luz madre 41,48».</p></div>
   </section>
 
   <!-- ===== FIJOS ===== -->
@@ -112,10 +123,11 @@
   <nav class="nav" role="tablist" aria-label="Secciones">
     <button role="tab" aria-selected="true" data-vista="v-hablar">Hablar</button>
     <button role="tab" aria-selected="false" data-vista="v-resumen">Resumen</button>
+    <button role="tab" aria-selected="false" data-vista="v-madre">Madre</button>
     <button role="tab" aria-selected="false" data-vista="v-fijos">Fijos</button>
   </nav>
 </main>
 
-<script type="module" src="js/movil.js?v=10"></script>
+<script type="module" src="js/movil.js?v=11"></script>
 </body>
 </html>

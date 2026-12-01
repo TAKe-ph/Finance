@@ -1,10 +1,10 @@
-import * as db from './db.js?v=10';
-import { conSesion, esc } from './login.js?v=10';
-import { parsear } from './parser.js?v=10';
-import { OBJETIVO_AHORRO } from './config.js?v=10';
+import * as db from './db.js?v=11';
+import { conSesion, esc } from './login.js?v=11';
+import { parsear } from './parser.js?v=11';
+import { OBJETIVO_AHORRO } from './config.js?v=11';
 
 const $ = (id) => document.getElementById(id);
-const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve' };
+const TIPO_TXT = { esporadico: 'Esporádico', fijo: 'Fijo', alterno: 'Alterno', ingreso: 'Ingreso', devolucion: 'Te devuelve', saldo: 'Saldo' };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 let anio = new Date().getFullYear();
@@ -71,7 +71,13 @@ async function cargar() {
   pintarPorTipo(movs);
   pintarComparativa(listaFijos, hist);
   pintarTabla(movs);
-  pintarMadre(await db.cuentaMadre());
+  const [madre, saldo] = await Promise.all([db.cuentaMadre(), db.saldoActual()]);
+  pintarMadre(madre);
+  if (!saldo) { $('k-banco').textContent = '—'; $('k-banco-sub').textContent = 'Escribe «saldo 250» con lo que tienes'; }
+  else {
+    if (db.esPrivado()) $('k-banco').innerHTML = db.semaforo(saldo.total); else $('k-banco').textContent = db.eur(saldo.total);
+    $('k-banco-sub').textContent = madre.debe > 0.005 ? `+ ${db.eur(madre.debe)} cuando te pague tu madre` : `desde tu saldo del ${saldo.desde.split('-').reverse().join('/')}`;
+  }
 }
 
 function pintarMadre(c) {
@@ -166,7 +172,7 @@ function pintarTabla(movs) {
     <td>${esc(m.concepto)}${m.lugar ? ' <span class="mini">· ' + esc(m.lugar) + '</span>' : ''}${m.de_madre ? ' <span class="chip madre-chip">Madre</span>' : ''}</td>
     <td><span class="chip ${m.tipo === 'esporadico' ? '' : m.tipo}">${TIPO_TXT[m.tipo]}</span></td>
     <td><span class="punto" style="background:${db.colorDe(m.categoria)}"></span> ${esc(m.categoria)}</td>
-    <td class="imp ${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? 'mas' : 'menos'}">${m.tipo === 'ingreso' || m.tipo === 'devolucion' ? db.signo('+') : db.signo('−')}${db.eur(m.importe)}</td>
+    <td class="imp ${m.tipo === 'saldo' ? '' : m.tipo === 'ingreso' || m.tipo === 'devolucion' ? 'mas' : 'menos'}">${m.tipo === 'saldo' ? '= ' : m.tipo === 'ingreso' || m.tipo === 'devolucion' ? db.signo('+') : db.signo('−')}${db.eur(m.importe)}</td>
     <td><button class="borrar" data-borrar="${m.id}" aria-label="Borrar ${esc(m.concepto)}">✕</button></td>
   </tr>`).join('') || '<tr><td colspan="6" class="mini">No hay apuntes este mes.</td></tr>';
   $('tabla').querySelectorAll('[data-borrar]').forEach((b) => b.onclick = async () => {

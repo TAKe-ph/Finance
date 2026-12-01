@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel de gastos</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilo.css?v=10">
+<link rel="stylesheet" href="css/estilo.css?v=11">
 </head>
 <body>
 
@@ -57,9 +57,10 @@
   </form>
 
   <div class="fila-flex">
+    <div class="tarjeta kpi"><span class="suave">En el banco ahora</span><span class="num" id="k-banco">—</span><span class="suave mini" id="k-banco-sub"></span></div>
     <div class="tarjeta kpi"><span class="suave">Ha entrado</span><span class="num" id="k-entrado">0 €</span></div>
     <div class="tarjeta kpi"><span class="suave">Ha salido</span><span class="num" id="k-salido">0 €</span><div class="barra solo-publico"><span id="k-barra" style="width:0"></span></div></div>
-    <div class="tarjeta kpi verde" id="k-tarjeta"><span class="suave">Te queda</span><span class="num" id="k-queda">0 €</span><span class="suave" id="k-objetivo"></span></div>
+    <div class="tarjeta kpi verde" id="k-tarjeta"><span class="suave">Balance del mes</span><span class="num" id="k-queda">0 €</span><span class="suave" id="k-objetivo"></span></div>
   </div>
 
   <div class="fila-flex">
@@ -124,6 +125,6 @@
   <button class="btn sec" id="salir" type="button" style="align-self:flex-start">Cerrar sesión</button>
 </main>
 
-<script type="module" src="js/panel.js?v=10"></script>
+<script type="module" src="js/panel.js?v=11"></script>
 </body>
 </html>

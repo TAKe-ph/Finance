@@ -28,6 +28,9 @@ Antes de guardar puedes cambiar la fecha a mano. En el panel del ordenador tambi
 Si en la frase dices `madre`, el gasto va a su cuenta y no cuenta como tuyo: `luz madre 41,48`, `fijo hipoteca Hospitalet madre 570 día 1`. El agua alterna de `casa madre` también.
 Cuando te pague: `madre me devuelve 200`, o el botón **Me lo ha pagado**. El botón **Enviarle la cuenta** prepara un mensaje con todo lo pendiente.
 
+## Lo que tienes en el banco
+Escribe `saldo 247,89` con lo que tienes ahora sumando tus cuentas. A partir de ahí la app suma y resta lo que apuntes y te dice cuánto tienes. Si deja de cuadrar con el banco, vuelve a escribir `saldo …`.
+
 ## Modo privado
 El botón del ojo oculta todas las cantidades (`•••`). En lugar de lo que te queda verás un semáforo: verde si vas bien, rojo si estás en negativo. Se recuerda en cada dispositivo.
 

@@ -1,4 +1,4 @@
-import { configurado, sb, sesion, entrarConEmail } from './db.js?v=10';
+import { configurado, sb, sesion, entrarConEmail } from './db.js?v=11';
 
 // Muestra la pantalla de acceso si hace falta y llama a arrancar() con la sesión.
 export async function conSesion(arrancar) {

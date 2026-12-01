@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=10';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=11';
 
 export const configurado = !SUPABASE_URL.startsWith('PON_') && !SUPABASE_KEY.startsWith('PON_');
 export const sb = configurado ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -112,7 +112,7 @@ export async function apuntarFijosAutomaticos() {
   const hechos = new Set((delMes || []).map((m) => m.concepto));
   const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
   const nuevos = lista
-    .filter((f) => !hechos.has(f.nombre) && hoy.getDate() >= Math.min(f.dia, ultimoDia) + MARGEN_DIAS)
+    .filter((f) => !hechos.has(f.nombre) && hoy.getDate() >= Math.min(Math.min(f.dia, ultimoDia) + MARGEN_DIAS, ultimoDia))
     .map((f) => ({
       fecha: iso(new Date(hoy.getFullYear(), hoy.getMonth(), Math.min(f.dia, ultimoDia))),
       importe: f.importe, concepto: f.nombre, categoria: f.categoria, tipo: 'fijo',
@@ -123,6 +123,35 @@ export async function apuntarFijosAutomaticos() {
     if (error) throw error;
   }
   return nuevos.length;
+}
+
+// Últimos apuntes, sin importar el mes.
+export async function ultimos(n = 15) {
+  const { data, error } = await sb.from('gastos_movimientos').select('*')
+    .order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(n);
+  if (error) throw error;
+  return data;
+}
+
+// ---------- Lo que tienes ahora en el banco ----------
+// Parte del último "saldo" que dijiste y le suma/resta todo lo apuntado después.
+// Lo que pagas por tu madre también sale de tu banco, así que aquí sí cuenta.
+export async function saldoActual() {
+  const { data: s, error } = await sb.from('gastos_movimientos').select('*').eq('tipo', 'saldo')
+    .order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(1);
+  if (error) throw error;
+  const base = s?.[0];
+  if (!base) return null;
+  const { data: despues, error: e2 } = await sb.from('gastos_movimientos').select('*').gte('fecha', base.fecha);
+  if (e2) throw e2;
+  let total = Number(base.importe);
+  for (const m of despues) {
+    if (m.id === base.id || m.tipo === 'saldo') continue;
+    if (m.fecha === base.fecha && m.created_at <= base.created_at) continue; // ya estaba en el saldo
+    const v = Number(m.importe);
+    total += (m.tipo === 'ingreso' || m.tipo === 'devolucion') ? v : -v;
+  }
+  return { total: Math.round(total * 100) / 100, desde: base.fecha, base: Number(base.importe) };
 }
 
 // ---------- Cuenta de tu madre ----------
@@ -145,7 +174,7 @@ export async function cuentaMadre() {
     pendientes.push({ ...g, falta: Math.round((v - resto) * 100) / 100 });
     resto = 0;
   }
-  return { debe: Math.round((adelantado - devuelto) * 100) / 100, adelantado, devuelto, pendientes, devoluciones: devoluciones.reverse() };
+  return { debe: Math.round((adelantado - devuelto) * 100) / 100, adelantado, devuelto, pendientes, devoluciones: devoluciones.reverse(), todos: suyos.slice().reverse() };
 }
 
 // Mensaje para mandarle a tu madre con lo que tiene pendiente.
@@ -161,7 +190,7 @@ export function resumen(movs) {
   const porCategoria = {};
   for (const m of movs) {
     const v = Number(m.importe);
-    if (m.de_madre || m.tipo === 'devolucion') continue; // lo de tu madre va en su propia cuenta
+    if (m.de_madre || m.tipo === 'devolucion' || m.tipo === 'saldo') continue; // lo de tu madre va en su propia cuenta
     if (m.tipo === 'ingreso') { entrado += v; continue; }
     salido += v;
     porCategoria[m.categoria] = (porCategoria[m.categoria] || 0) + v;

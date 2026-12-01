@@ -8,6 +8,7 @@
 //   "ingreso nómina 1500 hace 10 días" -> con otra fecha (también "ayer", "el 20 de noviembre", "el lunes")
 //   "luz madre 41,48"                 -> lo pagas tú, pero va a la cuenta de tu madre
 //   "madre me devuelve 200"           -> tu madre te devuelve dinero
+//   "saldo 185"                       -> lo que tienes ahora en el banco (punto de partida)
 // La palabra clave puede ir al principio o al final.
 
 export const CATEGORIAS = {
@@ -149,7 +150,9 @@ export function parsear(fraseOriginal, hoy = new Date()) {
   let tipo = 'esporadico';
   const hayMadre = /\b(madre|mama|mami)\b/.test(tn);
   const esDevolucion = hayMadre && /\b(devuelve|devuelto|devolvio|devolucion|me paga|me pago|me ha pagado|pagado|paga|pago)\b/.test(tn) && !/\b(fijo|fija|alterno|alterna)\b/.test(tn);
-  if (esDevolucion) tipo = 'devolucion';
+  const esSaldo = /\b(saldo|tengo en el banco|me queda en el banco|en el banco tengo)\b/.test(tn) && !hayMadre;
+  if (esSaldo) tipo = 'saldo';
+  else if (esDevolucion) tipo = 'devolucion';
   else if (/\b(alterno|alterna|alternado|alternada|alternos)\b/.test(tn)) tipo = 'alterno';
   else if (/\b(fijo|fija|fijos)\b/.test(tn)) tipo = 'fijo';
   else if (/\b(ingreso|ingresos|cobro|cobrado|nomina|sueldo)\b/.test(tn)) tipo = 'ingreso';
@@ -211,14 +214,15 @@ export function parsear(fraseOriginal, hoy = new Date()) {
     }
     let concepto = cap(limpiarConcepto(resto)) || (tipo === 'ingreso' ? 'Ingreso' : 'Sin concepto');
     if (tipo === 'devolucion') concepto = 'Devolución madre';
+    if (tipo === 'saldo') concepto = 'Saldo en el banco';
     // Gasto que pagas tú pero te devuelve tu madre: "luz madre 45", "agua casa madre alterno"
-    const deMadre = tipo !== 'ingreso' && tipo !== 'devolucion' && (hayMadre || lugar === 'Casa madre');
+    const deMadre = !['ingreso', 'devolucion', 'saldo'].includes(tipo) && (hayMadre || lugar === 'Casa madre');
     return {
       tipo,
       importe,
       concepto,
       deMadre,
-      categoria: tipo === 'ingreso' ? 'Ingresos' : tipo === 'devolucion' ? 'Madre' : categoriaDe(concepto),
+      categoria: tipo === 'ingreso' ? 'Ingresos' : tipo === 'devolucion' ? 'Madre' : tipo === 'saldo' ? 'Saldo' : categoriaDe(concepto),
       dia,
       lugar,
       fecha,
